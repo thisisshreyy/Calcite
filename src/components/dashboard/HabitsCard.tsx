@@ -15,6 +15,7 @@ import { getHabitItemsForDate } from "@/lib/analytics"
 import { todayKey } from "@/lib/dates"
 import { allWeekdays, recurrenceLabel, weekdayName } from "@/lib/habits"
 import { useCalcite } from "@/state/CalciteStore"
+import { useToast } from "@/state/ToastContext"
 import type { Habit, HabitRecurrence, Weekday } from "@/types"
 
 type HabitForm = {
@@ -61,6 +62,7 @@ const formFromHabit = (habit: Habit): HabitForm => ({
 
 function HabitsCard() {
   const { state, dispatch } = useCalcite()
+  const { toast } = useToast()
   const date = todayKey()
   const items = getHabitItemsForDate(state, date)
   const [form, setForm] = useState<HabitForm>(emptyForm)
@@ -118,21 +120,21 @@ function HabitsCard() {
   }
 
   return (
-    <section className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-6">
+    <section className="calcite-card calcite-card-interactive rounded-2xl p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-[#9A91AA]">Today's habits</p>
+          <p className="text-sm font-medium text-[#B9AEC9]">Today's habits</p>
           <p className="mt-1 text-xs text-[#6F687A]">
             Complete habits to raise today's score
           </p>
         </div>
 
-        <span className="text-xs text-[#777080]">
+        <span className="w-fit rounded-full border border-white/[0.06] bg-white/[0.03] px-2.5 py-1 text-xs text-[#9A91AA]">
           {completedCount} / {items.length} complete
         </span>
       </div>
 
-      <div className="mt-5 divide-y divide-[#241C31]">
+      <div className="mt-5 divide-y divide-white/[0.06]">
         {items.length > 0 ? (
           items.map((item) => (
             <div
@@ -147,20 +149,27 @@ function HabitsCard() {
                       : `Mark ${item.habit.name} complete`
                   }
                   disabled={item.skipped}
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition ${
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition active:scale-90 ${
                     item.completed
                       ? "border-[#9B6CFF] bg-[#9B6CFF] text-[#0B0812]"
                       : item.skipped
                         ? "border-[#4A3C5B] bg-transparent text-[#777080] cursor-not-allowed"
                         : "border-[#4A3C5B] hover:border-[#9B6CFF]"
                   }`}
-                  onClick={() =>
+                  onClick={() => {
                     dispatch({
                       type: "habit/toggle-completion",
                       id: item.habit.id,
                       date,
                     })
-                  }
+                    if (!item.completed) {
+                      toast({
+                        title: `+${item.points} pts earned`,
+                        description: item.habit.name,
+                        variant: "success",
+                      })
+                    }
+                  }}
                   type="button"
                 >
                   {item.completed && <Check size={14} strokeWidth={3} />}

@@ -3,6 +3,8 @@ import {
   FileText,
   Folder,
   FolderPlus,
+  Maximize2,
+  Minimize2,
   Pencil,
   Plus,
   Search,
@@ -36,6 +38,7 @@ function Notes() {
   const [newFolderName, setNewFolderName] = useState("")
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null)
   const [folderRenameValue, setFolderRenameValue] = useState("")
+  const [isZenMode, setIsZenMode] = useState(false)
 
   const currentFolder =
     state.noteFolders.find((folder) => folder.id === selectedFolderId) ??
@@ -144,19 +147,27 @@ function Notes() {
 
   return (
     <main className="flex-1 overflow-hidden">
-      <div className="mx-auto flex h-[calc(100vh-5rem)] max-w-[1500px] flex-col px-4 py-5 md:h-screen md:px-6 md:py-6">
-        <header className="mb-5 shrink-0">
-          <p className="text-sm text-[#9A91AA]">Knowledge</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#F4F0FF]">
-            Notes
-          </h1>
-          <p className="mt-1 text-sm text-[#777080]">
-            Write, organize, and keep your thoughts in Markdown.
-          </p>
-        </header>
+      <div className="mx-auto flex h-[calc(100vh-8.5rem)] max-w-[1500px] flex-col px-4 py-4 md:h-[calc(100vh-3.5rem)] md:px-6 md:py-5">
+        {!isZenMode && (
+          <header className="mb-4 shrink-0">
+            <p className="text-xs font-medium uppercase tracking-wider text-[#9A91AA]">
+              Knowledge
+            </p>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#F4F0FF]">
+              Notes
+            </h1>
+            <p className="mt-1 text-sm text-[#777080]">
+              Write, organize, and keep your thoughts in Markdown.
+            </p>
+          </header>
+        )}
 
-        <section className="flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-[#2B213A] bg-[#14101D]">
-          <aside className="hidden w-56 shrink-0 flex-col border-r border-[#2B213A] bg-[#0F0B17] md:flex">
+        <section className="calcite-card flex min-h-0 flex-1 overflow-hidden rounded-2xl">
+          <aside
+            className={`${
+              isZenMode ? "hidden" : "hidden md:flex"
+            } w-56 shrink-0 flex-col border-r border-white/[0.06] bg-[#0B0812]/70`}
+          >
             <div className="border-b border-[#2B213A] p-3">
               <form className="flex gap-2" onSubmit={createFolder}>
                 <input
@@ -225,7 +236,11 @@ function Notes() {
             )}
           </aside>
 
-          <section className="flex w-full min-w-0 flex-col border-r border-[#2B213A] md:w-72">
+          <section
+            className={`${
+              isZenMode ? "hidden" : "flex"
+            } w-full min-w-0 flex-col border-r border-white/[0.06] md:w-72`}
+          >
             <div className="border-b border-[#2B213A] p-3">
               <div className="flex gap-2">
                 <div className="relative min-w-0 flex-1">
@@ -320,6 +335,8 @@ function Notes() {
               <NoteEditor
                 key={selectedNote.id}
                 note={selectedNote}
+                isZenMode={isZenMode}
+                onToggleZen={() => setIsZenMode((prev) => !prev)}
                 onDelete={() => {
                   dispatch({
                     type: "note/delete",
@@ -327,7 +344,10 @@ function Notes() {
                   })
                   setSelectedNoteId(null)
                 }}
-                onClose={() => setSelectedNoteId(null)}
+                onClose={() => {
+                  setSelectedNoteId(null)
+                  setIsZenMode(false)
+                }}
                 dispatch={dispatch}
               />
             ) : (
@@ -388,6 +408,8 @@ function Notes() {
 
 type NoteEditorProps = {
   note: Note
+  isZenMode: boolean
+  onToggleZen: () => void
   onDelete: () => void
   onClose: () => void
   dispatch: ReturnType<typeof useCalcite>["dispatch"]
@@ -395,12 +417,22 @@ type NoteEditorProps = {
 
 function NoteEditor({
   note,
+  isZenMode,
+  onToggleZen,
   onDelete,
   onClose,
   dispatch,
 }: NoteEditorProps) {
   const [title, setTitle] = useState(note.title)
   const [content, setContent] = useState(note.content)
+  const [viewMode, setViewMode] = useState<"split" | "edit" | "preview">("split")
+
+  const wordCount = useMemo(() => {
+    const trimmed = content.trim()
+    return trimmed ? trimmed.split(/\s+/).length : 0
+  }, [content])
+
+  const readMinutes = Math.max(1, Math.ceil(wordCount / 200))
 
   const save = (nextTitle: string, nextContent: string) => {
     dispatch({
@@ -426,7 +458,7 @@ function NoteEditor({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#2B213A] px-4 py-3 md:px-6">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-4 py-3 md:px-6">
         <input
           className="min-w-0 flex-1 bg-transparent text-lg font-semibold text-[#F4F0FF] outline-none placeholder:text-[#6F687A]"
           onChange={(event) => handleTitleChange(event.target.value)}
@@ -434,7 +466,42 @@ function NoteEditor({
           value={title}
         />
 
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <span className="hidden rounded-lg border border-white/[0.06] bg-[#0B0812]/70 px-2.5 py-1 text-[11px] text-[#9A91AA] sm:inline-flex">
+            {wordCount} words · {readMinutes} min read
+          </span>
+
+          <div className="flex rounded-lg border border-white/[0.08] bg-[#0B0812]/80 p-0.5 text-[11px]">
+            {(["split", "edit", "preview"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setViewMode(mode)}
+                className={`rounded-md px-2 py-1 capitalize transition ${
+                  viewMode === mode
+                    ? "bg-[#9B6CFF] font-semibold text-[#0B0812]"
+                    : "text-[#9A91AA] hover:text-[#F4F0FF]"
+                }`}
+              >
+                {mode}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={onToggleZen}
+            title={isZenMode ? "Exit Zen focus mode" : "Zen focus mode"}
+            className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition md:inline-flex ${
+              isZenMode
+                ? "border-[#9B6CFF] bg-[#21172F] text-[#C7A6FF]"
+                : "border-[#2B213A] bg-[#1C1628] text-[#9A91AA] hover:border-[#9B6CFF] hover:text-[#F4F0FF]"
+            }`}
+          >
+            {isZenMode ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            <span>{isZenMode ? "Exit Zen" : "Zen"}</span>
+          </button>
+
           <button
             aria-label="Close note"
             className={`${buttonClass} md:hidden`}
@@ -455,30 +522,42 @@ function NoteEditor({
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 md:grid-cols-2">
-        <div className="min-h-0 border-b border-[#2B213A] md:border-b-0 md:border-r">
-          <div className="border-b border-[#211A2B] px-4 py-2 text-xs uppercase tracking-wider text-[#6F687A]">
-            Markdown
-          </div>
+      <div
+        className={`grid min-h-0 flex-1 ${
+          viewMode === "split" ? "md:grid-cols-2" : "grid-cols-1"
+        }`}
+      >
+        {viewMode !== "preview" && (
+          <div
+            className={`flex min-h-0 flex-col border-b border-white/[0.06] ${
+              viewMode === "split" ? "md:border-r md:border-b-0" : ""
+            }`}
+          >
+            <div className="border-b border-white/[0.06] px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#6F687A]">
+              Markdown
+            </div>
 
-          <textarea
-            className="h-full w-full resize-none bg-[#0F0B17] p-5 font-mono text-sm leading-7 text-[#DCD5E7] outline-none placeholder:text-[#5E566A]"
-            onChange={(event) => handleContentChange(event.target.value)}
-            placeholder="Start writing Markdown..."
-            spellCheck={false}
-            value={content}
-          />
-        </div>
-
-        <div className="min-h-0 overflow-y-auto">
-          <div className="border-b border-[#211A2B] px-4 py-2 text-xs uppercase tracking-wider text-[#6F687A]">
-            Preview
+            <textarea
+              className="min-h-0 flex-1 w-full resize-none bg-[#0B0812]/60 p-5 font-mono text-sm leading-7 text-[#DCD5E7] outline-none placeholder:text-[#5E566A]"
+              onChange={(event) => handleContentChange(event.target.value)}
+              placeholder="Start writing Markdown..."
+              spellCheck={false}
+              value={content}
+            />
           </div>
+        )}
 
-          <div className="p-4">
-            <MarkdownPreview content={content} />
+        {viewMode !== "edit" && (
+          <div className="flex min-h-0 flex-col overflow-y-auto">
+            <div className="border-b border-white/[0.06] px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#6F687A]">
+              Preview
+            </div>
+
+            <div className="p-5">
+              <MarkdownPreview content={content} />
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   )

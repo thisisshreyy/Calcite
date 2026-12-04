@@ -10,20 +10,23 @@
 import type { DayScore } from "@/lib/analytics"
 
 function WeeklyProgress({ data }: { data: DayScore[] }) {
+  const avg =
+    data.length > 0
+      ? Math.round(data.reduce((sum, d) => sum + d.score, 0) / data.length)
+      : 0
+
   return (
-    <section className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-6">
+    <section className="calcite-card calcite-card-interactive rounded-2xl p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#9A91AA]">
-            Weekly progress
-          </p>
+          <p className="text-sm font-medium text-[#B9AEC9]">Weekly progress</p>
           <p className="mt-1 text-xs text-[#6F687A]">
-            Scores from saved habit logs
+            7-day average: <span className="text-[#C7A6FF]">{avg}%</span>
           </p>
         </div>
 
-        <span className="rounded-full bg-[#21172F] px-3 py-1 text-xs text-[#C7A6FF]">
-          This week
+        <span className="rounded-full border border-[#9B6CFF]/20 bg-[#21172F] px-3 py-1 text-xs font-medium text-[#C7A6FF]">
+          Last 7 days
         </span>
       </div>
 
@@ -32,7 +35,7 @@ function WeeklyProgress({ data }: { data: DayScore[] }) {
           <AreaChart data={data}>
             <defs>
               <linearGradient id="scoreGradient" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#9B6CFF" stopOpacity={0.35} />
+                <stop offset="0%" stopColor="#9B6CFF" stopOpacity={0.38} />
                 <stop offset="100%" stopColor="#9B6CFF" stopOpacity={0} />
               </linearGradient>
             </defs>
@@ -54,10 +57,11 @@ function WeeklyProgress({ data }: { data: DayScore[] }) {
 
             <Tooltip
               contentStyle={{
-                background: "#1C1628",
-                border: "1px solid #2B213A",
-                borderRadius: "10px",
+                background: "#161121",
+                border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: "12px",
                 color: "#F4F0FF",
+                boxShadow: "0 12px 28px rgba(0,0,0,0.5)",
               }}
               formatter={(value, name, entry) => [
                 `${value}% (${entry.payload.earned}/${entry.payload.possible})`,
@@ -70,7 +74,7 @@ function WeeklyProgress({ data }: { data: DayScore[] }) {
               dataKey="score"
               fill="url(#scoreGradient)"
               stroke="#9B6CFF"
-              strokeWidth={2}
+              strokeWidth={2.2}
               type="monotone"
             />
           </AreaChart>

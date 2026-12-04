@@ -1,13 +1,17 @@
 import { lazy, Suspense } from "react"
 import { HashRouter, Routes, Route } from "react-router-dom"
 
-import { ErrorBoundary } from "./components/common/ErrorBoundary"
+import { CalciteLogo } from "./components/common/CalciteLogo"
 import { CommandPalette } from "./components/common/CommandPalette"
+import { ErrorBoundary } from "./components/common/ErrorBoundary"
 import { NativeMobileHandler } from "./components/common/NativeMobileHandler"
 import MobileNav from "./components/layout/MobileNav"
 import Sidebar from "./components/layout/Sidebar"
-import { CalciteProvider } from "./state/CalciteStore"
+import { TopBar } from "./components/layout/TopBar"
 import { AuthProvider } from "./state/AuthContext"
+import { CalciteProvider } from "./state/CalciteStore"
+import { FocusProvider } from "./state/FocusContext"
+import { ToastProvider } from "./state/ToastContext"
 
 const Dashboard = lazy(() => import("./pages/Dashboard"))
 const Today = lazy(() => import("./pages/Today"))
@@ -20,13 +24,14 @@ const Settings = lazy(() => import("./pages/Settings"))
 
 function PageLoader() {
   return (
-    <main className="flex flex-1 items-center justify-center bg-[#0B0812] px-6">
+    <main className="flex flex-1 items-center justify-center px-6 py-24">
       <div className="text-center">
-        <div
-          aria-hidden="true"
-          className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-[#2B213A] border-t-[#9B6CFF]"
-        />
-        <p className="mt-3 text-sm text-[#777080]">Loading Calcite…</p>
+        <div className="mx-auto inline-flex animate-pulse">
+          <CalciteLogo size={42} />
+        </div>
+        <p className="mt-3 text-xs font-medium tracking-wide text-[#9A91AA]">
+          Loading workspace…
+        </p>
       </div>
     </main>
   )
@@ -35,32 +40,41 @@ function PageLoader() {
 function App() {
   return (
     <ErrorBoundary>
-      <CalciteProvider>
-        <AuthProvider>
-          <HashRouter>
-            <NativeMobileHandler />
-            <div className="flex min-h-screen bg-[#0B0812] pb-28 text-[#F4F0FF] md:pb-0">
-              <Sidebar />
-              <CommandPalette />
+      <ToastProvider>
+        <CalciteProvider>
+          <AuthProvider>
+            <FocusProvider>
+              <HashRouter>
+                <NativeMobileHandler />
+                <div className="flex h-screen overflow-hidden bg-[#07050B] text-[#F4F0FF]">
+                  <Sidebar />
+                  <CommandPalette />
 
-              <Suspense fallback={<PageLoader />}>
-                <Routes>
-                  <Route path="/" element={<Dashboard />} />
-                  <Route path="/today" element={<Today />} />
-                  <Route path="/analytics" element={<Analytics />} />
-                  <Route path="/tasks/:folder" element={<Tasks />} />
-                  <Route path="/notes" element={<Notes />} />
-                  <Route path="/quotes" element={<Quotes />} />
-                  <Route path="/expenses" element={<Expenses />} />
-                  <Route path="/settings" element={<Settings />} />
-                </Routes>
-              </Suspense>
+                  <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                    <TopBar />
+                    <div className="flex flex-1 flex-col overflow-y-auto pb-24 md:pb-0">
+                      <Suspense fallback={<PageLoader />}>
+                        <Routes>
+                          <Route path="/" element={<Dashboard />} />
+                          <Route path="/today" element={<Today />} />
+                          <Route path="/analytics" element={<Analytics />} />
+                          <Route path="/tasks/:folder" element={<Tasks />} />
+                          <Route path="/notes" element={<Notes />} />
+                          <Route path="/quotes" element={<Quotes />} />
+                          <Route path="/expenses" element={<Expenses />} />
+                          <Route path="/settings" element={<Settings />} />
+                        </Routes>
+                      </Suspense>
+                    </div>
+                  </div>
 
-              <MobileNav />
-            </div>
-          </HashRouter>
-        </AuthProvider>
-      </CalciteProvider>
+                  <MobileNav />
+                </div>
+              </HashRouter>
+            </FocusProvider>
+          </AuthProvider>
+        </CalciteProvider>
+      </ToastProvider>
     </ErrorBoundary>
   )
 }

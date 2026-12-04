@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 
 import { useCalcite } from "@/state/CalciteStore"
+import { useToast } from "@/state/ToastContext"
 import {
   ArrowDown,
   CircleDollarSign,
@@ -14,6 +15,7 @@ import {
 
 function Expenses() {
   const { state, dispatch } = useCalcite()
+  const { toast } = useToast()
   const expenses = state.expenses
   const categories = state.expenseCategories
   const amounts = state.expenseAmounts
@@ -36,6 +38,11 @@ function Expenses() {
     const num = Number(budgetInput)
     if (num > 0) {
       dispatch({ type: "settings/update", settings: { monthlyBudget: num } })
+      toast({
+        title: "Monthly budget updated",
+        description: `Target set to ₹${num.toLocaleString("en-IN")}`,
+        variant: "success",
+      })
     }
     setIsEditingBudget(false)
   }
@@ -54,6 +61,11 @@ function Expenses() {
         category,
         note: note.trim(),
       },
+    })
+    toast({
+      title: `Recorded ₹${numericAmount.toLocaleString("en-IN")}`,
+      description: category + (note.trim() ? ` · ${note.trim()}` : ""),
+      variant: "success",
     })
     setAmount("")
     setNote("")
@@ -148,15 +160,26 @@ function Expenses() {
   const now = new Date()
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
   const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1)
+  const monthElapsedPercent = Math.round((now.getDate() / daysInMonth) * 100)
   const budgetRemaining = Math.max(0, monthlyBudget - monthTotal)
   const safeDailySpend = monthlyBudget > 0 ? Math.floor(budgetRemaining / daysLeft) : 0
   const budgetUsedPercent =
     monthlyBudget > 0 ? Math.min(100, Math.round((monthTotal / monthlyBudget) * 100)) : 0
+  const paceStatus =
+    monthlyBudget <= 0
+      ? null
+      : budgetUsedPercent > monthElapsedPercent + 12
+        ? { label: "Ahead of pace", tone: "border-rose-400/25 bg-rose-400/10 text-rose-300" }
+        : budgetUsedPercent > monthElapsedPercent - 5
+          ? { label: "On pace", tone: "border-[#9B6CFF]/25 bg-[#9B6CFF]/10 text-[#C7A6FF]" }
+          : { label: "Under pace", tone: "border-emerald-400/25 bg-emerald-400/10 text-emerald-300" }
 
   return (
-    <main className="min-w-0 flex-1 overflow-y-auto pb-24 md:pb-0">
+    <main className="min-w-0 flex-1">
       <div className="mx-auto max-w-6xl px-5 py-8 md:px-10 md:py-10">
-        <p className="text-sm text-[#9A91AA]">Personal finance</p>
+        <p className="text-xs font-medium uppercase tracking-wider text-[#9A91AA]">
+          Personal finance
+        </p>
 
         <div className="mt-2 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
@@ -171,7 +194,7 @@ function Expenses() {
           <div className="flex gap-2">
             <button
               onClick={() => setShowCategoryManager(true)}
-              className="flex items-center gap-2 rounded-xl border border-[#2B213A] bg-[#14101D] px-4 py-2.5 text-sm text-[#B9AEC9] transition hover:bg-[#1C1628]"
+              className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#14101D] px-4 py-2.5 text-sm text-[#B9AEC9] transition hover:border-[#9B6CFF]/40 hover:bg-[#1C1628]"
             >
               <Settings2 size={16} />
               Categories
@@ -179,7 +202,7 @@ function Expenses() {
 
             <button
               onClick={() => setShowAmountManager(true)}
-              className="flex items-center gap-2 rounded-xl border border-[#2B213A] bg-[#14101D] px-4 py-2.5 text-sm text-[#B9AEC9] transition hover:bg-[#1C1628]"
+              className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#14101D] px-4 py-2.5 text-sm text-[#B9AEC9] transition hover:border-[#9B6CFF]/40 hover:bg-[#1C1628]"
             >
               <Settings2 size={16} />
               Amounts
@@ -188,14 +211,14 @@ function Expenses() {
         </div>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-5">
+          <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
             <p className="text-sm text-[#777080]">Today</p>
             <p className="mt-2 text-3xl font-semibold text-[#F4F0FF]">
               {formatMoney(todayTotal)}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-5">
+          <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
             <p className="text-sm text-[#777080]">This month</p>
             <p className="mt-2 text-3xl font-semibold text-[#F4F0FF]">
               {formatMoney(monthTotal)}
@@ -203,19 +226,28 @@ function Expenses() {
           </div>
 
           {/* Monthly Budget Card */}
-          <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-5">
-            <div className="flex items-center justify-between">
+          <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
+            <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-sm text-[#777080]">
                 <Target size={14} className="text-[#9B6CFF]" />
                 <span>Monthly Budget</span>
               </span>
-              <button
-                onClick={() => setIsEditingBudget(!isEditingBudget)}
-                className="rounded p-1 text-[#777080] hover:text-[#9B6CFF]"
-                title="Edit monthly budget"
-              >
-                <Pencil size={13} />
-              </button>
+              <div className="flex items-center gap-1.5">
+                {paceStatus && !isEditingBudget && (
+                  <span
+                    className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${paceStatus.tone}`}
+                  >
+                    {paceStatus.label}
+                  </span>
+                )}
+                <button
+                  onClick={() => setIsEditingBudget(!isEditingBudget)}
+                  className="rounded p-1 text-[#777080] hover:text-[#9B6CFF]"
+                  title="Edit monthly budget"
+                >
+                  <Pencil size={13} />
+                </button>
+              </div>
             </div>
 
             {isEditingBudget ? (
@@ -248,7 +280,7 @@ function Expenses() {
                           ? "bg-[#FF7AB8]"
                           : budgetUsedPercent > 70
                             ? "bg-amber-400"
-                            : "bg-[#9B6CFF]"
+                            : "bg-gradient-to-r from-[#9B6CFF] to-[#67E8F9]"
                       }`}
                       style={{ width: `${budgetUsedPercent}%` }}
                     />
@@ -272,7 +304,7 @@ function Expenses() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-5">
+          <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
             <p className="text-sm text-[#777080]">All recorded</p>
             <p className="mt-2 text-3xl font-semibold text-[#F4F0FF]">
               {formatMoney(total)}
@@ -280,7 +312,7 @@ function Expenses() {
           </div>
         </section>
 
-        <section className="mt-6 rounded-2xl border border-[#2B213A] bg-[#14101D] p-5 md:p-6">
+        <section className="calcite-card mt-6 rounded-2xl p-5 md:p-6">
           <div className="flex items-center gap-2">
             <CircleDollarSign size={20} className="text-[#9B6CFF]" />
             <h2 className="font-semibold text-[#F4F0FF]">Add expense</h2>
