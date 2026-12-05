@@ -60,17 +60,34 @@ export function HabitHeatmap() {
     return { weeks: matrix, monthLabels: months }
   }, [state, today])
 
-  const getCellColor = (cell: HeatmapCell) => {
-    if (cell.date > today) return "bg-transparent border-transparent"
-    if (cell.total === 0 || cell.score === 0) return "bg-[#181124] border-[#251A36]"
-    if (cell.score < 34) return "bg-[#43236E] border-[#582E91]"
-    if (cell.score < 67) return "bg-[#6E35B8] border-[#8A42E6]"
-    if (cell.score < 100) return "bg-[#9B6CFF] border-[#B28CFF]"
-    return "bg-[#10B981] border-[#34D399]" // 100% emerald
+  const getCellStyle = (cell: HeatmapCell) => {
+    if (cell.date > today) {
+      return { backgroundColor: "transparent", borderColor: "transparent" }
+    }
+    if (cell.total === 0 || cell.score === 0) return undefined
+    if (cell.score < 34) {
+      return {
+        backgroundColor: "rgba(var(--calcite-accent-rgb), 0.28)",
+        borderColor: "rgba(var(--calcite-accent-rgb), 0.4)",
+      }
+    }
+    if (cell.score < 67) {
+      return {
+        backgroundColor: "rgba(var(--calcite-accent-rgb), 0.55)",
+        borderColor: "rgba(var(--calcite-accent-rgb), 0.72)",
+      }
+    }
+    if (cell.score < 100) {
+      return {
+        backgroundColor: "var(--calcite-accent)",
+        borderColor: "var(--calcite-accent-soft)",
+      }
+    }
+    return { backgroundColor: "#10B981", borderColor: "#34D399" }
   }
 
   return (
-    <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-5 shadow-lg">
+    <div className="calcite-card rounded-2xl p-5">
       <div className="flex items-center justify-between pb-3">
         <div>
           <h3 className="font-semibold text-[#F4F0FF]">Yearly Habit Consistency</h3>
@@ -80,10 +97,19 @@ export function HabitHeatmap() {
         {/* Legend */}
         <div className="flex items-center gap-1.5 text-[10px] text-[#777080]">
           <span>Less</span>
-          <div className="h-2.5 w-2.5 rounded-sm bg-[#181124] border border-[#251A36]" />
-          <div className="h-2.5 w-2.5 rounded-sm bg-[#43236E]" />
-          <div className="h-2.5 w-2.5 rounded-sm bg-[#6E35B8]" />
-          <div className="h-2.5 w-2.5 rounded-sm bg-[#9B6CFF]" />
+          <div className="h-2.5 w-2.5 rounded-sm border border-[#251A36] bg-[#181124]" />
+          <div
+            className="h-2.5 w-2.5 rounded-sm"
+            style={{ backgroundColor: "rgba(var(--calcite-accent-rgb), 0.28)" }}
+          />
+          <div
+            className="h-2.5 w-2.5 rounded-sm"
+            style={{ backgroundColor: "rgba(var(--calcite-accent-rgb), 0.55)" }}
+          />
+          <div
+            className="h-2.5 w-2.5 rounded-sm"
+            style={{ backgroundColor: "var(--calcite-accent)" }}
+          />
           <div className="h-2.5 w-2.5 rounded-sm bg-[#10B981]" />
           <span>100%</span>
         </div>
@@ -117,16 +143,24 @@ export function HabitHeatmap() {
             {/* Weeks */}
             {weeks.map((week, wIndex) => (
               <div key={wIndex} className="flex flex-col gap-[3px]">
-                {week.map((cell) => (
-                  <div
-                    key={cell.date}
-                    onMouseEnter={() => setHoveredCell(cell)}
-                    onMouseLeave={() => setHoveredCell(null)}
-                    className={`h-[11px] w-[11px] rounded-xs border transition-transform hover:scale-125 ${getCellColor(
-                      cell,
-                    )} ${cell.isToday ? "ring-1 ring-[#F4F0FF]" : ""}`}
-                  />
-                ))}
+                {week.map((cell) => {
+                  const style = getCellStyle(cell)
+                  const isEmpty =
+                    cell.date <= today && (cell.total === 0 || cell.score === 0)
+                  return (
+                    <div
+                      key={cell.date}
+                      onMouseEnter={() => setHoveredCell(cell)}
+                      onMouseLeave={() => setHoveredCell(null)}
+                      style={style}
+                      className={`h-[11px] w-[11px] rounded-xs border transition-transform hover:scale-125 ${
+                        isEmpty
+                          ? "border-[#251A36] bg-[#181124]"
+                          : "border-transparent"
+                      } ${cell.isToday ? "ring-1 ring-[#9B6CFF]" : ""}`}
+                    />
+                  )
+                })}
               </div>
             ))}
           </div>

@@ -179,7 +179,7 @@ function Dashboard() {
                 startFocusNow()
                 navigate("/today")
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#9B6CFF] to-[#7D4CFF] px-3.5 py-2 text-xs font-semibold text-[#0B0812] shadow-lg shadow-[#9B6CFF]/20 transition hover:brightness-110"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#9B6CFF] px-3.5 py-2 text-xs font-semibold text-[#0B0812] shadow-lg shadow-[#9B6CFF]/20 transition hover:brightness-110"
             >
               <Play size={13} />
               <span>Focus 25m</span>

@@ -57,7 +57,7 @@ function ScoreCard({ score }: { score: DayScore }) {
             />
             <defs>
               <linearGradient id="scoreRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#9B6CFF" />
+                <stop offset="0%" stopColor="var(--calcite-accent)" />
                 <stop offset="100%" stopColor="#67E8F9" />
               </linearGradient>
             </defs>
@@ -85,8 +85,12 @@ function ScoreCard({ score }: { score: DayScore }) {
       <div>
         <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#9B6CFF] to-[#67E8F9] transition-all duration-500"
-            style={{ width: `${score.score}%` }}
+            className="h-full rounded-full transition-all duration-500"
+            style={{
+              width: `${score.score}%`,
+              background:
+                "linear-gradient(90deg, var(--calcite-accent) 0%, #67E8F9 100%)",
+            }}
           />
         </div>
 

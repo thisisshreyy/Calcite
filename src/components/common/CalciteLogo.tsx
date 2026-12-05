@@ -1,4 +1,5 @@
 import { useId } from "react"
+import { useTheme } from "@/state/ThemeContext"
 
 type CalciteLogoProps = {
   size?: number
@@ -14,6 +15,8 @@ export function CalciteLogo({
   showBadge = false,
 }: CalciteLogoProps) {
   const uid = useId().replace(/:/g, "")
+  const { resolvedTheme } = useTheme()
+  const isLight = resolvedTheme === "light"
 
   return (
     <div className={`inline-flex items-center gap-3 select-none ${className}`}>
@@ -81,7 +84,13 @@ export function CalciteLogo({
 
       {showWordmark && (
         <div className="flex items-center gap-2">
-          <span className="bg-gradient-to-r from-[#F8F5FF] via-[#E5DAFF] to-[#B794FF] bg-clip-text text-lg font-bold tracking-[0.14em] text-transparent">
+          <span
+            className={`bg-clip-text text-lg font-bold tracking-[0.14em] text-transparent ${
+              isLight
+                ? "bg-gradient-to-r from-[#1A132B] via-[#3B2667] to-[#6B46C1]"
+                : "bg-gradient-to-r from-[#F8F5FF] via-[#E5DAFF] to-[#B794FF]"
+            }`}
+          >
             CALCITE
           </span>
           {showBadge && (

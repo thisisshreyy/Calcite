@@ -12,6 +12,7 @@ import { TopBar } from "./components/layout/TopBar"
 import { AuthProvider } from "./state/AuthContext"
 import { CalciteProvider } from "./state/CalciteStore"
 import { FocusProvider } from "./state/FocusContext"
+import { ThemeProvider } from "./state/ThemeContext"
 import { ToastProvider } from "./state/ToastContext"
 
 const Dashboard = lazy(() => import("./pages/Dashboard"))
@@ -41,44 +42,46 @@ function PageLoader() {
 function App() {
   return (
     <ErrorBoundary>
-      <ToastProvider>
-        <CalciteProvider>
-          <AuthProvider>
-            <FocusProvider>
-              <HashRouter>
-                <NativeMobileHandler />
-                <div className="relative flex h-screen overflow-hidden bg-[#07050B] text-[#F4F0FF]">
-                  <AmbientBackground />
-                  <div className="relative z-10 flex min-w-0 flex-1 overflow-hidden">
-                    <Sidebar />
-                    <CommandPalette />
+      <ThemeProvider>
+        <ToastProvider>
+          <CalciteProvider>
+            <AuthProvider>
+              <FocusProvider>
+                <HashRouter>
+                  <NativeMobileHandler />
+                  <div className="relative flex h-screen overflow-hidden bg-[#07050B] text-[#F4F0FF]">
+                    <AmbientBackground />
+                    <div className="relative z-10 flex min-w-0 flex-1 overflow-hidden">
+                      <Sidebar />
+                      <CommandPalette />
 
-                    <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-                      <TopBar />
-                      <div className="flex flex-1 flex-col overflow-y-auto pb-24 md:pb-0">
-                        <Suspense fallback={<PageLoader />}>
-                          <Routes>
-                            <Route path="/" element={<Dashboard />} />
-                            <Route path="/today" element={<Today />} />
-                            <Route path="/analytics" element={<Analytics />} />
-                            <Route path="/tasks/:folder" element={<Tasks />} />
-                            <Route path="/notes" element={<Notes />} />
-                            <Route path="/quotes" element={<Quotes />} />
-                            <Route path="/expenses" element={<Expenses />} />
-                            <Route path="/settings" element={<Settings />} />
-                          </Routes>
-                        </Suspense>
+                      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+                        <TopBar />
+                        <div className="flex flex-1 flex-col overflow-y-auto pb-24 md:pb-0">
+                          <Suspense fallback={<PageLoader />}>
+                            <Routes>
+                              <Route path="/" element={<Dashboard />} />
+                              <Route path="/today" element={<Today />} />
+                              <Route path="/analytics" element={<Analytics />} />
+                              <Route path="/tasks/:folder" element={<Tasks />} />
+                              <Route path="/notes" element={<Notes />} />
+                              <Route path="/quotes" element={<Quotes />} />
+                              <Route path="/expenses" element={<Expenses />} />
+                              <Route path="/settings" element={<Settings />} />
+                            </Routes>
+                          </Suspense>
+                        </div>
                       </div>
-                    </div>
 
-                    <MobileNav />
+                      <MobileNav />
+                    </div>
                   </div>
-                </div>
-              </HashRouter>
-            </FocusProvider>
-          </AuthProvider>
-        </CalciteProvider>
-      </ToastProvider>
+                </HashRouter>
+              </FocusProvider>
+            </AuthProvider>
+          </CalciteProvider>
+        </ToastProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   )
 }

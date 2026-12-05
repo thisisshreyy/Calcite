@@ -10,6 +10,7 @@ import {
 import { Link, useLocation } from "react-router-dom"
 
 import { CalciteLogo } from "@/components/common/CalciteLogo"
+import { ThemeSwitcher } from "@/components/common/ThemeSwitcher"
 import { useAuth } from "@/state/AuthContext"
 import { FOCUS_DURATIONS, FOCUS_LABELS, useFocus } from "@/state/FocusContext"
 
@@ -155,6 +156,9 @@ export function TopBar() {
             ⌘K
           </kbd>
         </button>
+
+        {/* Trial Themes Dropdown Button (icon-only) */}
+        <ThemeSwitcher />
       </div>
     </header>
   )

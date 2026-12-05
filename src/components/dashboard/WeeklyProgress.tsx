@@ -8,8 +8,11 @@
 } from "recharts"
 
 import type { DayScore } from "@/lib/analytics"
+import { useTheme } from "@/state/ThemeContext"
 
 function WeeklyProgress({ data }: { data: DayScore[] }) {
+  const { resolvedTheme, accentColor } = useTheme()
+  const isLight = resolvedTheme === "light"
   const avg =
     data.length > 0
       ? Math.round(data.reduce((sum, d) => sum + d.score, 0) / data.length)
@@ -35,45 +38,47 @@ function WeeklyProgress({ data }: { data: DayScore[] }) {
           <AreaChart data={data}>
             <defs>
               <linearGradient id="scoreGradient" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#9B6CFF" stopOpacity={0.38} />
-                <stop offset="100%" stopColor="#9B6CFF" stopOpacity={0} />
+                <stop offset="0%" stopColor={accentColor} stopOpacity={0.38} />
+                <stop offset="100%" stopColor={accentColor} stopOpacity={0} />
               </linearGradient>
             </defs>
 
             <XAxis
               axisLine={false}
               dataKey="label"
-              tick={{ fill: "#777080", fontSize: 12 }}
+              tick={{ fill: isLight ? "#6F687A" : "#777080", fontSize: 12 }}
               tickLine={false}
             />
 
             <YAxis
               axisLine={false}
               domain={[0, 100]}
-              tick={{ fill: "#777080", fontSize: 12 }}
+              tick={{ fill: isLight ? "#6F687A" : "#777080", fontSize: 12 }}
               tickLine={false}
               width={30}
             />
 
             <Tooltip
               contentStyle={{
-                background: "#161121",
-                border: "1px solid rgba(255,255,255,0.1)",
+                background: isLight ? "#FFFFFF" : "#161121",
+                border: isLight
+                  ? "1px solid rgba(25,18,45,0.12)"
+                  : "1px solid rgba(255,255,255,0.1)",
                 borderRadius: "12px",
-                color: "#F4F0FF",
-                boxShadow: "0 12px 28px rgba(0,0,0,0.5)",
+                color: isLight ? "#161224" : "#F4F0FF",
+                boxShadow: "0 12px 28px rgba(0,0,0,0.22)",
               }}
               formatter={(value, name, entry) => [
                 `${value}% (${entry.payload.earned}/${entry.payload.possible})`,
                 name,
               ]}
-              labelStyle={{ color: "#C7A6FF" }}
+              labelStyle={{ color: accentColor }}
             />
 
             <Area
               dataKey="score"
               fill="url(#scoreGradient)"
-              stroke="#9B6CFF"
+              stroke={accentColor}
               strokeWidth={2.2}
               type="monotone"
             />
