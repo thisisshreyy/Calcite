@@ -13,6 +13,7 @@ import {
 import { CALCITE_STORAGE_KEY } from "@/lib/storage"
 import { useCalcite } from "@/state/CalciteStore"
 import { useAuth } from "@/state/AuthContext"
+import { FocusTile } from "@/components/common/FocusTile"
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton"
 import type { CalciteState } from "@/types"
 
@@ -165,7 +166,8 @@ function Settings() {
 
         <section className="space-y-6">
           {/* Cloud Account & Synchronization */}
-          <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-6">
+          <FocusTile>
+            <div className="calcite-card calcite-card-interactive rounded-2xl p-6">
             <div className="flex items-center gap-2">
               <Cloud className="text-[#9B6CFF]" size={20} />
               <h2 className="text-lg font-medium text-[#F4F0FF]">
@@ -255,9 +257,11 @@ function Settings() {
               </details>
             </div>
           </div>
+          </FocusTile>
 
           {/* Local Data Portability */}
-          <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-6">
+          <FocusTile>
+            <div className="calcite-card calcite-card-interactive rounded-2xl p-6">
             <h2 className="text-lg font-medium text-[#F4F0FF]">Local Backup & Restore</h2>
             <p className="mt-1 text-sm text-[#777080]">
               Export your entire workspace to a JSON file or restore from a
@@ -292,9 +296,11 @@ function Settings() {
               </p>
             )}
           </div>
+          </FocusTile>
 
           {/* Android Mobile App */}
-          <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-6">
+          <FocusTile>
+            <div className="calcite-card calcite-card-interactive rounded-2xl p-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#21172F] text-[#9B6CFF]">
                 <Smartphone size={20} />
@@ -332,9 +338,11 @@ function Settings() {
               <span className="font-semibold text-[#C7A6FF]">💡 1-Tap Instant Install:</span> On mobile Chrome, you can also tap the browser menu (⋮) → <span className="text-[#F4F0FF]">"Install app"</span> to add Calcite straight to your home screen with zero download waiting!
             </div>
           </div>
+          </FocusTile>
 
           {/* Workspace Statistics */}
-          <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-6">
+          <FocusTile>
+            <div className="calcite-card calcite-card-interactive rounded-2xl p-6">
             <h2 className="text-lg font-medium text-[#F4F0FF]">Workspace Statistics</h2>
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl bg-[#0F0B17] p-4">
@@ -363,9 +371,11 @@ function Settings() {
               </div>
             </div>
           </div>
+          </FocusTile>
 
           {/* Danger zone */}
-          <div className="rounded-2xl border border-[#3A2433] bg-[#14101D] p-6">
+          <FocusTile>
+            <div className="calcite-card calcite-card-interactive rounded-2xl border-[#3A2433] p-6">
             <h2 className="text-lg font-medium text-[#FFB4D8]">Danger Zone</h2>
             <p className="mt-1 text-sm text-[#777080]">
               Reset all local workspace and session data stored in this browser.
@@ -377,6 +387,7 @@ function Settings() {
               <RotateCcw size={17} /> Reset Calcite on this Device
             </button>
           </div>
+          </FocusTile>
         </section>
       </div>
     </main>

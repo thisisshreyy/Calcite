@@ -33,7 +33,7 @@ export function PomodoroTimer() {
   const selectedTask = state.tasks.find((task) => task.id === selectedTaskId)
 
   return (
-    <div className="calcite-card rounded-2xl p-5">
+    <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#21172F] text-[#9B6CFF]">

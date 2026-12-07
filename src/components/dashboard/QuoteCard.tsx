@@ -23,14 +23,16 @@ function QuoteCard() {
                 "{quote.text}"
               </blockquote>
 
-              <p className="mt-4 text-sm text-[#9A91AA]">
-                — {quote.author || "Unknown"}
-                {quote.category ? (
-                  <span className="ml-2 rounded-md border border-white/[0.06] bg-white/[0.03] px-2 py-0.5 text-[11px] text-[#777080]">
-                    {quote.category}
-                  </span>
-                ) : null}
-              </p>
+              {(quote.author.trim() || quote.category.trim()) && (
+                <div className="mt-4 flex flex-wrap items-center gap-2.5 text-sm text-[#9A91AA]">
+                  {quote.author.trim() && <span>— {quote.author}</span>}
+                  {quote.category.trim() && (
+                    <span className="rounded-md border border-white/[0.06] bg-white/[0.03] px-2 py-0.5 text-[11px] text-[#777080]">
+                      {quote.category}
+                    </span>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <p className="mt-4 text-sm text-[#777080]">

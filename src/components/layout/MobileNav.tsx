@@ -83,7 +83,7 @@ function MobileNav() {
           >
             <ChevronDown
               size={17}
-              className={`transition-transform duration-200 ${
+              className={`text-[#9B6CFF] transition-transform duration-200 ${
                 isExpanded ? "rotate-180" : ""
               }`}
             />

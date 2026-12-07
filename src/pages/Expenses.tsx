@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 
 import { useCalcite } from "@/state/CalciteStore"
 import { useToast } from "@/state/ToastContext"
+import { FocusTile } from "@/components/common/FocusTile"
 import {
   ArrowDown,
   CircleDollarSign,
@@ -211,22 +212,27 @@ function Expenses() {
         </div>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
-            <p className="text-sm text-[#777080]">Today</p>
-            <p className="mt-2 text-3xl font-semibold text-[#F4F0FF]">
-              {formatMoney(todayTotal)}
-            </p>
-          </div>
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
+              <p className="text-sm text-[#777080]">Today</p>
+              <p className="mt-2 text-3xl font-semibold text-[#F4F0FF]">
+                {formatMoney(todayTotal)}
+              </p>
+            </div>
+          </FocusTile>
 
-          <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
-            <p className="text-sm text-[#777080]">This month</p>
-            <p className="mt-2 text-3xl font-semibold text-[#F4F0FF]">
-              {formatMoney(monthTotal)}
-            </p>
-          </div>
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
+              <p className="text-sm text-[#777080]">This month</p>
+              <p className="mt-2 text-3xl font-semibold text-[#F4F0FF]">
+                {formatMoney(monthTotal)}
+              </p>
+            </div>
+          </FocusTile>
 
           {/* Monthly Budget Card */}
-          <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-sm text-[#777080]">
                 <Target size={14} className="text-[#9B6CFF]" />
@@ -303,16 +309,20 @@ function Expenses() {
               </div>
             )}
           </div>
+          </FocusTile>
 
-          <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
-            <p className="text-sm text-[#777080]">All recorded</p>
-            <p className="mt-2 text-3xl font-semibold text-[#F4F0FF]">
-              {formatMoney(total)}
-            </p>
-          </div>
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
+              <p className="text-sm text-[#777080]">All recorded</p>
+              <p className="mt-2 text-3xl font-semibold text-[#F4F0FF]">
+                {formatMoney(total)}
+              </p>
+            </div>
+          </FocusTile>
         </section>
 
-        <section className="calcite-card mt-6 rounded-2xl p-5 md:p-6">
+        <FocusTile className="mt-6">
+          <section className="calcite-card calcite-card-interactive rounded-2xl p-5 md:p-6">
           <div className="flex items-center gap-2">
             <CircleDollarSign size={20} className="text-[#9B6CFF]" />
             <h2 className="font-semibold text-[#F4F0FF]">Add expense</h2>
@@ -393,9 +403,11 @@ function Expenses() {
             </button>
           </div>
         </section>
+        </FocusTile>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-          <section className="rounded-2xl border border-[#2B213A] bg-[#14101D]">
+          <FocusTile>
+            <section className="calcite-card calcite-card-interactive rounded-2xl">
             <div className="border-b border-[#2B213A] px-5 py-4">
               <h2 className="font-semibold text-[#F4F0FF]">
                 Recent expenses
@@ -446,8 +458,10 @@ function Expenses() {
               </div>
             )}
           </section>
+          </FocusTile>
 
-          <section className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-5">
+          <FocusTile>
+            <section className="calcite-card calcite-card-interactive rounded-2xl p-5">
             <h2 className="font-semibold text-[#F4F0FF]">
               Spending by category
             </h2>
@@ -480,6 +494,7 @@ function Expenses() {
               </div>
             )}
           </section>
+          </FocusTile>
         </div>
       </div>
 

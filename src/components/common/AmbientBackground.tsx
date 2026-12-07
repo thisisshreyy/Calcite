@@ -5,7 +5,7 @@ export function AmbientBackground() {
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
       {/* Fixed center anchor — stays constant across scrolling and route changes */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 md:left-[calc(50%+136px)]">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 md:left-[calc(50%+38px)]">
         {/* Outer purple aura */}
         <div className="calcite-substance-outer relative flex items-center justify-center">
           {/* Organic slowly-morphing purple-whitish substance */}

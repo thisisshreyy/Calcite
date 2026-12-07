@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react"
+import { useLocation } from "react-router-dom"
 import {
   FileText,
   Folder,
@@ -27,12 +28,17 @@ const dangerButtonClass =
 
 function Notes() {
   const { state, dispatch } = useCalcite()
+  const location = useLocation()
+  const linkedNoteId = (location.state as { noteId?: string } | null)?.noteId
+  const linkedNote = linkedNoteId
+    ? state.notes.find((note) => note.id === linkedNoteId)
+    : undefined
 
   const [selectedFolderId, setSelectedFolderId] = useState(
-    state.noteFolders[0]?.id ?? "",
+    linkedNote?.folderId ?? state.noteFolders[0]?.id ?? "",
   )
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(
-    state.notes[0]?.id ?? null,
+    linkedNote?.id ?? state.notes[0]?.id ?? null,
   )
   const [query, setQuery] = useState("")
   const [newFolderName, setNewFolderName] = useState("")

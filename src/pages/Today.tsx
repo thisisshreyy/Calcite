@@ -7,6 +7,7 @@ import { compareDateKeys, formatDisplayDate, todayKey } from "@/lib/dates"
 import { recurrenceLabel } from "@/lib/habits"
 import { useCalcite } from "@/state/CalciteStore"
 import type { Habit, Task } from "@/types"
+import { FocusTile } from "@/components/common/FocusTile"
 import { PomodoroTimer } from "@/components/common/PomodoroTimer"
 
 const inputClass =
@@ -157,12 +158,15 @@ function Today() {
 
         {/* Feature 1: Pomodoro Focus Timer */}
         <section className="mb-6">
-          <PomodoroTimer />
+          <FocusTile>
+            <PomodoroTimer />
+          </FocusTile>
         </section>
 
         {/* Habit Execution Section with Routine Tabs */}
         <section className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
-          <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-6">
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className="calcite-card calcite-card-interactive rounded-2xl p-6">
             <p className="text-sm font-medium text-[#9A91AA]">Today's score</p>
             <div className="mt-4 flex items-baseline gap-3">
               <span className="font-mono text-5xl font-semibold text-[#F4F0FF]">
@@ -218,8 +222,10 @@ function Today() {
               </button>
             </form>
           </div>
+          </FocusTile>
 
-          <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-6">
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className="calcite-card calcite-card-interactive rounded-2xl p-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-medium text-[#9A91AA]">Habits checklist</p>
@@ -368,11 +374,13 @@ function Today() {
               )}
             </div>
           </div>
+          </FocusTile>
         </section>
 
         {/* Tasks Section */}
         <section className="mt-5 grid gap-5 lg:grid-cols-2">
-          <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-6">
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className="calcite-card calcite-card-interactive rounded-2xl p-6">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-medium text-[#9A91AA]">Due today</p>
@@ -397,8 +405,10 @@ function Today() {
               )}
             </div>
           </div>
+          </FocusTile>
 
-          <div className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-6">
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className="calcite-card calcite-card-interactive rounded-2xl p-6">
             <p className="text-sm font-medium text-[#9A91AA]">Overdue</p>
             <p className="mt-1 text-xs text-[#6F687A]">
               Pull these back into view
@@ -413,6 +423,7 @@ function Today() {
               )}
             </div>
           </div>
+          </FocusTile>
         </section>
       </div>
     </main>

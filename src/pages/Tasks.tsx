@@ -14,6 +14,7 @@ import { NavLink, useNavigate, useParams } from "react-router-dom"
 import { compareDateKeys, formatDisplayDate, todayKey } from "@/lib/dates"
 import { useCalcite } from "@/state/CalciteStore"
 import type { Task, TaskPriority } from "@/types"
+import { FocusTile } from "@/components/common/FocusTile"
 
 type TaskForm = {
   title: string
@@ -321,7 +322,8 @@ useEffect(() => {
           </p>
         </header>
 
-        <section className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-4">
+        <FocusTile>
+          <section className="calcite-card calcite-card-interactive rounded-2xl p-4">
           <div className="flex gap-2 overflow-x-auto pb-2">
             {state.taskFolders.map((taskFolder) => (
               <NavLink
@@ -384,12 +386,14 @@ useEffect(() => {
             </button>
           </div>
         </section>
+        </FocusTile>
 
         <section className="mt-5 grid gap-5 xl:grid-cols-[0.85fr_1.15fr]">
-          <form
-            className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-5"
-            onSubmit={submitTask}
-          >
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <form
+              className="calcite-card calcite-card-interactive rounded-2xl p-5"
+              onSubmit={submitTask}
+            >
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-medium text-[#9A91AA]">
@@ -500,8 +504,10 @@ useEffect(() => {
               </button>
             </div>
           </form>
+          </FocusTile>
 
-          <section className="rounded-2xl border border-[#2B213A] bg-[#14101D] p-5">
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <section className="calcite-card calcite-card-interactive rounded-2xl p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-medium text-[#9A91AA]">
@@ -529,6 +535,7 @@ useEffect(() => {
               )}
             </div>
           </section>
+          </FocusTile>
         </section>
       </div>
     </main>

@@ -10,9 +10,14 @@ import {
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
+import ExpensesCard from "@/components/dashboard/ExpensesCard"
+import { FocusTile } from "@/components/common/FocusTile"
 import HabitsCard from "@/components/dashboard/HabitsCard"
+import { MiniCalendar } from "@/components/dashboard/MiniCalendar"
+import NotesCard from "@/components/dashboard/NotesCard"
 import QuoteCard from "@/components/dashboard/QuoteCard"
 import ScoreCard from "@/components/dashboard/ScoreCard"
+import { ShortcutsList } from "@/components/dashboard/ShortcutsList"
 import TasksCard from "@/components/dashboard/TasksCard"
 import WeeklyProgress from "@/components/dashboard/WeeklyProgress"
 import { getDayScore, getWeeklyScores } from "@/lib/analytics"
@@ -108,22 +113,26 @@ function Dashboard() {
   }
 
   return (
-    <main className="flex-1">
+    <main className="@container relative flex-1">
+      <ShortcutsList />
       <div className="mx-auto max-w-6xl px-5 py-7 md:px-10 md:py-9">
         <motion.header
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }}
-          className="mb-7 flex flex-col justify-between gap-5 lg:flex-row lg:items-end"
+          className="relative z-30 mb-7 flex flex-col justify-between gap-5 lg:flex-row lg:items-end"
         >
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#9A91AA]">
-              {formatDisplayDate(today, {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-              })}
-            </p>
+            <div className="flex items-center gap-2.5">
+              <MiniCalendar />
+              <p className="text-xs font-medium uppercase tracking-wider text-[#9A91AA]">
+                {formatDisplayDate(today, {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                })}
+              </p>
+            </div>
 
             <h1 className="mt-1.5 text-3xl font-semibold tracking-tight text-[#F4F0FF] md:text-4xl">
               {getGreeting()}
@@ -289,18 +298,34 @@ function Dashboard() {
           transition={{ duration: 0.28, delay: 0.04 }}
           className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr]"
         >
-          <ScoreCard score={todayScore} />
-          <WeeklyProgress data={week} />
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <ScoreCard score={todayScore} />
+          </FocusTile>
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <WeeklyProgress data={week} />
+          </FocusTile>
         </motion.section>
 
         <motion.section
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, delay: 0.08 }}
-          className="mt-5 grid gap-5 xl:grid-cols-[1.2fr_0.8fr]"
+          className="mt-5 grid items-start gap-5 xl:grid-cols-[1.2fr_0.8fr]"
         >
-          <HabitsCard />
-          <TasksCard />
+          <FocusTile>
+            <HabitsCard />
+          </FocusTile>
+          <div className="flex flex-col gap-5">
+            <FocusTile>
+              <TasksCard />
+            </FocusTile>
+            <FocusTile>
+              <NotesCard />
+            </FocusTile>
+            <FocusTile>
+              <ExpensesCard />
+            </FocusTile>
+          </div>
         </motion.section>
 
         <motion.section
@@ -309,7 +334,9 @@ function Dashboard() {
           transition={{ duration: 0.28, delay: 0.12 }}
           className="mt-5"
         >
-          <QuoteCard />
+          <FocusTile>
+            <QuoteCard />
+          </FocusTile>
         </motion.section>
       </div>
     </main>

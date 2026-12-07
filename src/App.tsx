@@ -5,6 +5,7 @@ import { AmbientBackground } from "./components/common/AmbientBackground"
 import { CalciteLogo } from "./components/common/CalciteLogo"
 import { CommandPalette } from "./components/common/CommandPalette"
 import { ErrorBoundary } from "./components/common/ErrorBoundary"
+import { GlobalShortcuts } from "./components/common/GlobalShortcuts"
 import { NativeMobileHandler } from "./components/common/NativeMobileHandler"
 import MobileNav from "./components/layout/MobileNav"
 import Sidebar from "./components/layout/Sidebar"
@@ -49,6 +50,7 @@ function App() {
               <FocusProvider>
                 <HashRouter>
                   <NativeMobileHandler />
+                  <GlobalShortcuts />
                   <div className="relative flex h-screen overflow-hidden bg-[#07050B] text-[#F4F0FF]">
                     <AmbientBackground />
                     <div className="relative z-10 flex min-w-0 flex-1 overflow-hidden">

@@ -15,6 +15,7 @@ import { useAuth } from "@/state/AuthContext"
 
 type GoogleAuthButtonProps = {
   compact?: boolean
+  iconOnly?: boolean
   showDemoOption?: boolean
 }
 
@@ -70,6 +71,7 @@ declare global {
 
 export function GoogleAuthButton({
   compact = false,
+  iconOnly = false,
   showDemoOption = true,
 }: GoogleAuthButtonProps) {
   const {
@@ -177,6 +179,13 @@ export function GoogleAuthButton({
   }
 
   if (isLoading) {
+    if (iconOnly) {
+      return (
+        <div className="flex justify-center py-1">
+          <Loader2 className="h-4 w-4 animate-spin text-[#9B6CFF]" />
+        </div>
+      )
+    }
     return (
       <div className="flex items-center gap-2 text-xs text-[#777080]">
         <Loader2 className="h-4 w-4 animate-spin text-[#9B6CFF]" />
@@ -186,6 +195,36 @@ export function GoogleAuthButton({
   }
 
   if (user) {
+    if (iconOnly) {
+      return (
+        <button
+          type="button"
+          onClick={() => logout(false)}
+          title={`${user.name} (${syncStatus}) — Click to sign out`}
+          aria-label={`${user.name} — Sign out`}
+          className="relative mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-[#2B213A] bg-[#14101D] transition hover:border-[#9B6CFF]"
+        >
+          {user.picture ? (
+            <img
+              src={user.picture}
+              alt={user.name}
+              className="h-7 w-7 rounded-full border border-[#2B213A] object-cover"
+            />
+          ) : (
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#21172F] text-xs font-semibold text-[#9B6CFF]">
+              {user.name.charAt(0).toUpperCase()}
+            </div>
+          )}
+          <span
+            aria-hidden="true"
+            className={`absolute right-1 bottom-1 h-2 w-2 rounded-full border border-[#0A0710] ${
+              syncStatus === "offline" ? "bg-amber-400" : "bg-emerald-400"
+            }`}
+          />
+        </button>
+      )
+    }
+
     if (compact) {
       return (
         <div className="flex items-center gap-2.5 rounded-xl border border-[#2B213A] bg-[#14101D] p-2.5">
@@ -279,14 +318,18 @@ export function GoogleAuthButton({
     <>
       <button
         onClick={() => setShowLoginModal(true)}
-        className={`flex w-full items-center justify-center gap-2.5 rounded-xl transition ${
-          compact
-            ? "border border-[#2B213A] bg-[#14101D] px-3 py-2.5 text-xs font-medium text-[#F4F0FF] hover:border-[#9B6CFF] hover:bg-[#1C1628]"
-            : "bg-[#9B6CFF] px-4 py-3 text-sm font-semibold text-[#0B0812] hover:bg-[#8B56FF]"
+        title="Sign in with Google"
+        aria-label="Sign in with Google"
+        className={`flex items-center justify-center gap-2.5 rounded-xl transition ${
+          iconOnly
+            ? "mx-auto h-10 w-10 border border-[#2B213A] bg-[#14101D] hover:border-[#9B6CFF] hover:bg-[#1C1628]"
+            : compact
+              ? "w-full border border-[#2B213A] bg-[#14101D] px-3 py-2.5 text-xs font-medium text-[#F4F0FF] hover:border-[#9B6CFF] hover:bg-[#1C1628]"
+              : "w-full bg-[#9B6CFF] px-4 py-3 text-sm font-semibold text-[#0B0812] hover:bg-[#8B56FF]"
         }`}
       >
-        <GoogleLogo className="h-4 w-4" />
-        <span>Sign in with Google</span>
+        <GoogleLogo className="h-4 w-4 shrink-0" />
+        {!iconOnly && <span>Sign in with Google</span>}
       </button>
 
       {/* Modal Dialog */}

@@ -335,7 +335,8 @@ html[data-theme="light"] .hover\:bg-\[\#251C32\]:hover {
 }
 
 html[data-theme="light"] .bg-\[\#1F152B\],
-html[data-theme="light"] .bg-\[\#211A2B\] {
+html[data-theme="light"] .bg-\[\#211A2B\],
+html[data-theme="light"] .bg-white\/\[0\.06\] {
   background-color: #e6e1f2 !important;
 }
 
@@ -346,7 +347,8 @@ html[data-theme="light"] .border-\[\#251A36\],
 html[data-theme="light"] .border-\[\#3A2D4F\],
 html[data-theme="light"] .border-white\/\[0\.06\],
 html[data-theme="light"] .border-white\/\[0\.08\],
-html[data-theme="light"] .border-white\/\[0\.085\] {
+html[data-theme="light"] .border-white\/\[0\.085\],
+html[data-theme="light"] .border-white\/\[0\.12\] {
   border-color: rgba(25, 18, 45, 0.11) !important;
 }
 

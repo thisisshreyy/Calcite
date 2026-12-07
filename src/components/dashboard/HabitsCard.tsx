@@ -1,6 +1,8 @@
 import { useMemo, useState, type FormEvent } from "react"
+import { AnimatePresence, motion } from "framer-motion"
 import {
   Check,
+  ChevronDown,
   Coffee,
   Edit3,
   PauseCircle,
@@ -67,6 +69,11 @@ function HabitsCard() {
   const items = getHabitItemsForDate(state, date)
   const [form, setForm] = useState<HabitForm>(emptyForm)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false)
+
+  const toggleLibrary = () => {
+    setIsLibraryOpen((prev) => !prev)
+  }
 
   const sortedHabits = useMemo(
     () =>
@@ -322,69 +329,103 @@ function HabitsCard() {
       </form>
 
       <div className="mt-6">
-        <p className="mb-3 text-xs font-medium uppercase tracking-wider text-[#777080]">
-          Habit library
-        </p>
+        <button
+          type="button"
+          onClick={toggleLibrary}
+          aria-expanded={isLibraryOpen}
+          className="flex w-full items-center justify-between rounded-xl border border-white/[0.06] bg-[#0F0B17] px-3.5 py-2.5 text-left transition hover:border-[#9B6CFF]/40"
+        >
+          <span className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#9A91AA]">
+            <span>
+              Habit library{" "}
+              <span className="normal-case tracking-normal text-[#777080]">
+                (edit)
+              </span>
+            </span>
+            <span className="rounded-md bg-[#21172F] px-1.5 py-0.5 text-[10px] font-semibold text-[#C7A6FF]">
+              {sortedHabits.length}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1 text-[11px] text-[#777080]">
+            <span>{isLibraryOpen ? "Minimize" : "Expand"}</span>
+            <ChevronDown
+              size={14}
+              className={`text-[#9B6CFF] transition-transform duration-200 ${
+                isLibraryOpen ? "rotate-180" : ""
+              }`}
+            />
+          </span>
+        </button>
 
-        <div className="space-y-2">
-          {sortedHabits.map((habit) => (
-            <div
-              className="flex flex-col gap-3 rounded-xl border border-[#2B213A] bg-[#0F0B17] p-3 sm:flex-row sm:items-center sm:justify-between"
-              key={habit.id}
+        <AnimatePresence initial={false}>
+          {isLibraryOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, marginTop: 0 }}
+              animate={{ opacity: 1, height: "auto", marginTop: 12 }}
+              exit={{ opacity: 0, height: 0, marginTop: 0 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="space-y-2 overflow-hidden"
             >
-              <div>
-                <p className="text-sm font-medium text-[#F4F0FF]">
-                  {habit.name}
-                </p>
-                <p className="mt-1 text-xs text-[#777080]">
-                  {habit.points} pts - {recurrenceLabel(habit.recurrence)} -{" "}
-                  {habit.active ? "Active" : "Paused"}
-                </p>
-              </div>
+              {sortedHabits.map((habit) => (
+                <div
+                  className="flex flex-col gap-3 rounded-xl border border-[#2B213A] bg-[#0F0B17] p-3 sm:flex-row sm:items-center sm:justify-between"
+                  key={habit.id}
+                >
+                  <div>
+                    <p className="text-sm font-medium text-[#F4F0FF]">
+                      {habit.name}
+                    </p>
+                    <p className="mt-1 text-xs text-[#777080]">
+                      {habit.points} pts - {recurrenceLabel(habit.recurrence)} -{" "}
+                      {habit.active ? "Active" : "Paused"}
+                    </p>
+                  </div>
 
-              <div className="flex flex-wrap gap-2">
-                <button
-                  className={buttonClass}
-                  onClick={() => {
-                    setEditingId(habit.id)
-                    setForm(formFromHabit(habit))
-                  }}
-                  type="button"
-                >
-                  <Edit3 size={14} />
-                  Edit
-                </button>
-                <button
-                  className={buttonClass}
-                  onClick={() =>
-                    dispatch({
-                      type: "habit/set-active",
-                      id: habit.id,
-                      active: !habit.active,
-                    })
-                  }
-                  type="button"
-                >
-                  {habit.active ? <PauseCircle size={14} /> : <PlayCircle size={14} />}
-                  {habit.active ? "Pause" : "Reactivate"}
-                </button>
-                <button
-                  aria-label={"Delete " + habit.name}
-                  className={buttonClass}
-                  onClick={() => {
-                    if (window.confirm('Delete "' + habit.name + '"? This also removes its habit history.')) {
-                      dispatch({ type: "habit/delete", id: habit.id })
-                    }
-                  }}
-                  type="button"
-                >
-                  <Trash2 size={14} />
-                  Delete
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      className={buttonClass}
+                      onClick={() => {
+                        setEditingId(habit.id)
+                        setForm(formFromHabit(habit))
+                      }}
+                      type="button"
+                    >
+                      <Edit3 size={14} />
+                      Edit
+                    </button>
+                    <button
+                      className={buttonClass}
+                      onClick={() =>
+                        dispatch({
+                          type: "habit/set-active",
+                          id: habit.id,
+                          active: !habit.active,
+                        })
+                      }
+                      type="button"
+                    >
+                      {habit.active ? <PauseCircle size={14} /> : <PlayCircle size={14} />}
+                      {habit.active ? "Pause" : "Reactivate"}
+                    </button>
+                    <button
+                      aria-label={"Delete " + habit.name}
+                      className={buttonClass}
+                      onClick={() => {
+                        if (window.confirm('Delete "' + habit.name + '"? This also removes its habit history.')) {
+                          dispatch({ type: "habit/delete", id: habit.id })
+                        }
+                      }}
+                      type="button"
+                    >
+                      <Trash2 size={14} />
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </section>
   )

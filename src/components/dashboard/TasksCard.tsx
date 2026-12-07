@@ -24,32 +24,34 @@ function TasksCard() {
     state.taskFolders.find((folder) => folder.id === folderId)
 
   return (
-    <section className="calcite-card calcite-card-interactive rounded-2xl p-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="calcite-card calcite-card-interactive rounded-2xl p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-[#B9AEC9]">Today's tasks</p>
-          <p className="mt-1 text-xs text-[#6F687A]">
-            Tasks are tracked separately from habit score
+          <p className="mt-0.5 text-xs text-[#6F687A]">
+            {tasks.length === 0
+              ? "Nothing scheduled for today"
+              : `${tasks.filter((t) => t.completed).length} of ${tasks.length} completed`}
           </p>
         </div>
 
         <Link
-          className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#191326] px-3 py-2 text-xs font-medium text-[#B9AEC9] transition hover:border-[#9B6CFF]/50 hover:text-[#F4F0FF]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#191326]/40 px-3 py-1.5 text-xs font-medium text-[#B9AEC9] opacity-60 transition hover:border-[#9B6CFF]/50 hover:bg-[#191326]/80 hover:text-[#F4F0FF] hover:opacity-100"
           to={`/tasks/${state.taskFolders[0]?.slug ?? "inbox"}`}
         >
           Open tasks
-          <ExternalLink size={13} />
+          <ExternalLink size={12} />
         </Link>
       </div>
 
-      <div className="mt-5 divide-y divide-white/[0.06]">
-        {tasks.length > 0 ? (
-          tasks.map((task) => {
+      {tasks.length > 0 ? (
+        <div className="mt-4 divide-y divide-white/[0.06]">
+          {tasks.map((task) => {
             const folder = folderForTask(task.folderId)
 
             return (
               <div
-                className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2.5 py-3 sm:flex-row sm:items-center sm:justify-between"
                 key={task.id}
               >
                 <div className="flex items-start gap-3">
@@ -59,7 +61,7 @@ function TasksCard() {
                         ? `Mark ${task.title} incomplete`
                         : `Mark ${task.title} complete`
                     }
-                    className={`mt-0.5 flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-md border transition active:scale-90 ${
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition active:scale-90 ${
                       task.completed
                         ? "border-[#9B6CFF] bg-[#9B6CFF] text-[#0B0812]"
                         : "border-[#4A3C5B] hover:border-[#9B6CFF]"
@@ -76,7 +78,7 @@ function TasksCard() {
                     }}
                     type="button"
                   >
-                    {task.completed && <Check size={13} strokeWidth={3} />}
+                    {task.completed && <Check size={12} strokeWidth={3} />}
                   </button>
 
                   <div>
@@ -102,13 +104,13 @@ function TasksCard() {
                 </span>
               </div>
             )
-          })
-        ) : (
-          <div className="rounded-xl border border-dashed border-white/[0.08] bg-[#0B0812]/60 p-5 text-sm text-[#777080]">
-            Nothing is due today. Use Quick Task above to schedule one.
-          </div>
-        )}
-      </div>
+          })}
+        </div>
+      ) : (
+        <div className="mt-3.5 rounded-xl border border-dashed border-white/[0.08] bg-[#0B0812]/50 px-3.5 py-2.5 text-xs text-[#777080]">
+          Nothing is due today. Use Quick Task above to schedule one.
+        </div>
+      )}
     </section>
   )
 }

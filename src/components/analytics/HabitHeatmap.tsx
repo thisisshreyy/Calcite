@@ -87,7 +87,7 @@ export function HabitHeatmap() {
   }
 
   return (
-    <div className="calcite-card rounded-2xl p-5">
+    <div className="calcite-card calcite-card-interactive rounded-2xl p-5">
       <div className="flex items-center justify-between pb-3">
         <div>
           <h3 className="font-semibold text-[#F4F0FF]">Yearly Habit Consistency</h3>

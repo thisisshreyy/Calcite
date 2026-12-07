@@ -23,10 +23,11 @@ import {
 } from "@/lib/analytics"
 import { addDays, formatDisplayDate, todayKey } from "@/lib/dates"
 import { useCalcite } from "@/state/CalciteStore"
+import { FocusTile } from "@/components/common/FocusTile"
 import { HabitHeatmap } from "@/components/analytics/HabitHeatmap"
 
 const cardClass =
-  "rounded-2xl border border-[#2B213A] bg-[#14101D] p-5"
+  "calcite-card calcite-card-interactive rounded-2xl p-5"
 
 const mutedClass = "text-[#777080]"
 const primaryClass = "text-[#F4F0FF]"
@@ -134,7 +135,8 @@ function Analytics() {
         </section>
 
         <section className="mt-4 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-          <div className={cardClass}>
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className={cardClass}>
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <h2 className={`font-medium ${primaryClass}`}>This week</h2>
@@ -180,8 +182,10 @@ function Analytics() {
               })}
             </div>
           </div>
+          </FocusTile>
 
-          <div className={cardClass}>
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className={cardClass}>
             <div className="mb-5">
               <h2 className={`font-medium ${primaryClass}`}>Habit consistency</h2>
               <p className={`mt-1 text-xs ${mutedClass}`}>
@@ -214,14 +218,18 @@ function Analytics() {
               )}
             </div>
           </div>
+          </FocusTile>
         </section>
 
         <section className="mt-4">
-          <HabitHeatmap />
+          <FocusTile>
+            <HabitHeatmap />
+          </FocusTile>
         </section>
 
         <section className="mt-4 grid gap-4 lg:grid-cols-2">
-          <div className={cardClass}>
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className={cardClass}>
             <div className="flex items-center gap-2">
               <Wallet size={18} className="text-[#9B6CFF]" />
               <div>
@@ -260,8 +268,10 @@ function Analytics() {
               <p className={`mt-6 text-sm ${mutedClass}`}>No expenses recorded this month.</p>
             )}
           </div>
+          </FocusTile>
 
-          <div className={cardClass}>
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className={cardClass}>
             <div className="flex items-center gap-2">
               <ListChecks size={18} className="text-[#9B6CFF]" />
               <div>
@@ -294,10 +304,12 @@ function Analytics() {
               </div>
             </div>
           </div>
+          </FocusTile>
         </section>
 
         <section className="mt-4 grid gap-4 lg:grid-cols-2">
-          <div className={cardClass}>
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className={cardClass}>
             <div className="mb-5">
               <h2 className={`font-medium ${primaryClass}`}>Monthly overview</h2>
               <p className={`mt-1 text-xs ${mutedClass}`}>
@@ -315,8 +327,10 @@ function Analytics() {
               />
             </div>
           </div>
+          </FocusTile>
 
-          <div className={cardClass}>
+          <FocusTile className="flex flex-col [&>*]:flex-1">
+            <div className={cardClass}>
             <div className="mb-5">
               <h2 className={`font-medium ${primaryClass}`}>Recent days</h2>
               <p className={`mt-1 text-xs ${mutedClass}`}>
@@ -353,6 +367,7 @@ function Analytics() {
                 ))}
             </div>
           </div>
+          </FocusTile>
         </section>
       </div>
     </main>
@@ -369,23 +384,25 @@ type StatCardProps = {
 
 function StatCard({ icon, label, value, detail, trend }: StatCardProps) {
   return (
-    <div className={cardClass}>
-      <div className="flex items-center gap-2 text-[#9B6CFF]">
-        {icon}
-        <span className={`text-xs ${mutedClass}`}>{label}</span>
+    <FocusTile className="flex flex-col [&>*]:flex-1">
+      <div className={cardClass}>
+        <div className="flex items-center gap-2 text-[#9B6CFF]">
+          {icon}
+          <span className={`text-xs ${mutedClass}`}>{label}</span>
+        </div>
+        <p className={`mt-4 text-2xl font-semibold ${primaryClass}`}>{value}</p>
+        <div className="mt-1 flex items-center gap-1.5">
+          {trend !== undefined && trend !== 0 ? (
+            trend > 0 ? (
+              <TrendingUp className="text-[#9B6CFF]" size={13} />
+            ) : (
+              <TrendingDown className="text-[#FF8AB8]" size={13} />
+            )
+          ) : null}
+          <p className={`text-xs ${mutedClass}`}>{detail}</p>
+        </div>
       </div>
-      <p className={`mt-4 text-2xl font-semibold ${primaryClass}`}>{value}</p>
-      <div className="mt-1 flex items-center gap-1.5">
-        {trend !== undefined && trend !== 0 ? (
-          trend > 0 ? (
-            <TrendingUp className="text-[#9B6CFF]" size={13} />
-          ) : (
-            <TrendingDown className="text-[#FF8AB8]" size={13} />
-          )
-        ) : null}
-        <p className={`text-xs ${mutedClass}`}>{detail}</p>
-      </div>
-    </div>
+    </FocusTile>
   )
 }
 
