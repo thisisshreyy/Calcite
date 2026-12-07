@@ -6,7 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Monitor, Moon, Palette, RotateCcw, Sun } from "lucide-react"
+import { ChevronUp, Monitor, Moon, Palette, RotateCcw, Sun } from "lucide-react"
 
 import {
   DEFAULT_ACCENT_COLOR,
@@ -14,29 +14,29 @@ import {
   type ThemeMode,
 } from "@/state/ThemeContext"
 
-type Hsv = {
+type Hsl = {
   h: number // 0..360
   s: number // 0..100
-  v: number // 0..100
+  l: number // 0..100
 }
 
-function hsvToHex({ h, s, v }: Hsv): string {
+function hslToHex({ h, s, l }: Hsl): string {
   const sn = Math.max(0, Math.min(100, s)) / 100
-  const vn = Math.max(0, Math.min(100, v)) / 100
-  const c = vn * sn
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
-  const m = vn - c
+  const ln = Math.max(0, Math.min(100, l)) / 100
+  const c = (1 - Math.abs(2 * ln - 1)) * sn
+  const hh = (((h % 360) + 360) % 360) / 60
+  const x = c * (1 - Math.abs((hh % 2) - 1))
+  const m = ln - c / 2
 
-  const hh = ((h % 360) + 360) % 360
   let r1: number
   let g1: number
   let b1: number
 
-  if (hh < 60) [r1, g1, b1] = [c, x, 0]
-  else if (hh < 120) [r1, g1, b1] = [x, c, 0]
-  else if (hh < 180) [r1, g1, b1] = [0, c, x]
-  else if (hh < 240) [r1, g1, b1] = [0, x, c]
-  else if (hh < 300) [r1, g1, b1] = [x, 0, c]
+  if (hh < 1) [r1, g1, b1] = [c, x, 0]
+  else if (hh < 2) [r1, g1, b1] = [x, c, 0]
+  else if (hh < 3) [r1, g1, b1] = [0, c, x]
+  else if (hh < 4) [r1, g1, b1] = [0, x, c]
+  else if (hh < 5) [r1, g1, b1] = [x, 0, c]
   else [r1, g1, b1] = [c, 0, x]
 
   const toHex = (n: number) =>
@@ -47,7 +47,7 @@ function hsvToHex({ h, s, v }: Hsv): string {
   return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`.toUpperCase()
 }
 
-function hexToHsv(hex: string): Hsv {
+function hexToHsl(hex: string): Hsl {
   const clean = hex.replace("#", "")
   const r = parseInt(clean.slice(0, 2), 16) / 255
   const g = parseInt(clean.slice(2, 4), 16) / 255
@@ -56,33 +56,46 @@ function hexToHsv(hex: string): Hsv {
   const max = Math.max(r, g, b)
   const min = Math.min(r, g, b)
   const d = max - min
+  const l = (max + min) / 2
 
   let h = 0
+  let s = 0
   if (d !== 0) {
-    if (max === r) h = ((g - b) / d) % 6
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0)
     else if (max === g) h = (b - r) / d + 2
     else h = (r - g) / d + 4
     h *= 60
-    if (h < 0) h += 360
   }
 
-  const s = max === 0 ? 0 : (d / max) * 100
-  const v = max * 100
-
-  return { h: Math.round(h), s: Math.round(s), v: Math.round(v) }
+  return {
+    h: Math.round(h),
+    s: Math.round(s * 100),
+    l: Math.round(l * 100),
+  }
 }
+
+const MIN_LIGHTNESS = 16
+const MAX_LIGHTNESS = 92
 
 export function ThemeSwitcher() {
   const { mode, resolvedTheme, accentColor, setMode, setAccentColor, resetTheme } =
     useTheme()
   const [isOpen, setIsOpen] = useState(false)
-  const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(accentColor))
+  const [isExpanded, setIsExpanded] = useState(false)
+  const [hsl, setHsl] = useState<Hsl>(() => hexToHsl(accentColor))
 
   const containerRef = useRef<HTMLDivElement>(null)
-  const shadePadRef = useRef<HTMLDivElement>(null)
-  const hueBarRef = useRef<HTMLDivElement>(null)
-  const draggingPadRef = useRef(false)
-  const draggingHueRef = useRef(false)
+  const paletteRef = useRef<HTMLDivElement>(null)
+  const draggingRef = useRef(false)
+  const wasExpandedOnDownRef = useRef(false)
+  const hasMovedRef = useRef(false)
+  const startPosRef = useRef({ x: 0, y: 0 })
+
+  const closeMenu = () => {
+    setIsOpen(false)
+    setIsExpanded(false)
+  }
 
   // Close on outside click or Escape
   useEffect(() => {
@@ -93,13 +106,13 @@ export function ThemeSwitcher() {
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setIsOpen(false)
+        closeMenu()
       }
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsOpen(false)
+        closeMenu()
       }
     }
 
@@ -111,91 +124,101 @@ export function ThemeSwitcher() {
     }
   }, [isOpen])
 
-  const updateShadeFromPointer = (clientX: number, clientY: number) => {
-    const el = shadePadRef.current
+  const updateFromPointer = (
+    clientX: number,
+    clientY: number,
+    allowVertical: boolean,
+  ) => {
+    const el = paletteRef.current
     if (!el) return
     const rect = el.getBoundingClientRect()
     const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
     const y = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
-    const nextHsv: Hsv = {
-      h: hsv.h,
-      s: Math.round(x * 100),
-      v: Math.round((1 - y) * 100),
+
+    const nextH = Math.round(x * 359)
+    const nextL = allowVertical
+      ? Math.round(MAX_LIGHTNESS - y * (MAX_LIGHTNESS - MIN_LIGHTNESS))
+      : hsl.l
+    const nextHsl: Hsl = {
+      h: nextH,
+      s: 92,
+      l: nextL,
     }
-    setHsv(nextHsv)
-    setAccentColor(hsvToHex(nextHsv))
+    setHsl(nextHsl)
+    setAccentColor(hslToHex(nextHsl))
   }
 
-  const updateHueFromPointer = (clientX: number) => {
-    const el = hueBarRef.current
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
-    const nextHsv: Hsv = {
-      h: Math.round(x * 359),
-      s: hsv.s,
-      v: hsv.v,
-    }
-    setHsv(nextHsv)
-    setAccentColor(hsvToHex(nextHsv))
-  }
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const wasAlreadyExpanded = isExpanded
+    wasExpandedOnDownRef.current = wasAlreadyExpanded
+    hasMovedRef.current = false
+    startPosRef.current = { x: e.clientX, y: e.clientY }
+    draggingRef.current = true
 
-  const handlePadPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    draggingPadRef.current = true
+    if (!wasAlreadyExpanded) {
+      setIsExpanded(true)
+    }
     e.currentTarget.setPointerCapture(e.pointerId)
-    updateShadeFromPointer(e.clientX, e.clientY)
+    // On the initial tap that expands the bar, only update hue so lightness doesn't jump;
+    // once expanded, track both X (hue) and Y (shade) seamlessly.
+    updateFromPointer(e.clientX, e.clientY, wasAlreadyExpanded)
   }
 
-  const handlePadPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!draggingPadRef.current) return
-    updateShadeFromPointer(e.clientX, e.clientY)
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return
+    const dx = Math.abs(e.clientX - startPosRef.current.x)
+    const dy = Math.abs(e.clientY - startPosRef.current.y)
+    if (dx > 4 || dy > 4) {
+      hasMovedRef.current = true
+    }
+    updateFromPointer(e.clientX, e.clientY, isExpanded)
   }
 
-  const handlePadPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    draggingPadRef.current = false
+  const handlePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const wasDragging = draggingRef.current
+    draggingRef.current = false
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId)
     }
+    if (wasDragging && (wasExpandedOnDownRef.current || hasMovedRef.current)) {
+      setIsExpanded(false)
+    }
   }
 
-  const handleHuePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    draggingHueRef.current = true
-    e.currentTarget.setPointerCapture(e.pointerId)
-    updateHueFromPointer(e.clientX)
-  }
-
-  const handleHuePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!draggingHueRef.current) return
-    updateHueFromPointer(e.clientX)
-  }
-
-  const handleHuePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    draggingHueRef.current = false
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId)
+  const handlePointerLeave = () => {
+    if (!draggingRef.current && isExpanded) {
+      setIsExpanded(false)
     }
   }
 
   const handleReset = () => {
     resetTheme()
-    setHsv(hexToHsv(DEFAULT_ACCENT_COLOR))
+    setHsl(hexToHsl(DEFAULT_ACCENT_COLOR))
   }
 
-  const pureHueColor = hsvToHex({ h: hsv.h, s: 100, v: 100 })
+  const pureHueColor = hslToHex({ h: hsl.h, s: 95, l: 55 })
 
   const shadePresets = useMemo(
-    () => [
-      { label: "Mist", s: 32, v: 98 },
-      { label: "Soft", s: 56, v: 96 },
-      { label: "Pure", s: 82, v: 94 },
-      { label: "Deep", s: 88, v: 76 },
-      { label: "Rich", s: 92, v: 56 },
-    ].map((tone) => {
-      const nextHsv = { h: hsv.h, s: tone.s, v: tone.v }
-      return { ...tone, hsv: nextHsv, hex: hsvToHex(nextHsv) }
-    }),
-    [hsv.h],
+    () =>
+      [
+        { label: "Mist", l: 86 },
+        { label: "Soft", l: 72 },
+        { label: "Pure", l: 56 },
+        { label: "Deep", l: 42 },
+        { label: "Rich", l: 28 },
+      ].map((tone) => {
+        const nextHsl: Hsl = { h: hsl.h, s: 92, l: tone.l }
+        return { ...tone, hsl: nextHsl, hex: hslToHex(nextHsl) }
+      }),
+    [hsl.h],
   )
+
+  const clampedLightness = Math.max(
+    MIN_LIGHTNESS,
+    Math.min(MAX_LIGHTNESS, hsl.l),
+  )
+  const thumbTopPercent =
+    ((MAX_LIGHTNESS - clampedLightness) / (MAX_LIGHTNESS - MIN_LIGHTNESS)) * 100
 
   const modeOptions: {
     id: ThemeMode
@@ -213,7 +236,7 @@ export function ThemeSwitcher() {
       {/* Single icon-only button (no text beside it) */}
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => (isOpen ? closeMenu() : setIsOpen(true))}
         aria-label="Themes"
         aria-expanded={isOpen}
         title="Themes"
@@ -298,91 +321,80 @@ export function ThemeSwitcher() {
               </div>
             </div>
 
-            {/* Sliding Gradient Color & Shade Palette */}
+            {/* Single Unified Color Bar that Expands Into the Full Gradient Palette */}
             <div className="mt-4 border-t border-white/[0.08] pt-3">
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2.5 flex items-center justify-between">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-[#777080]">
-                  Color & Shade Palette
+                  Color Palette
                 </p>
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#0B0812]/60 px-2 py-0.5 font-mono text-[10px] text-[#F4F0FF]">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full border border-white/25"
-                    style={{ backgroundColor: accentColor }}
-                  />
-                  {accentColor}
-                </span>
-              </div>
-
-              {/* 2D Saturation / Brightness Gradient Pad */}
-              <div
-                ref={shadePadRef}
-                role="slider"
-                aria-label="Select color shade"
-                aria-valuetext={`${accentColor}`}
-                tabIndex={0}
-                onPointerDown={handlePadPointerDown}
-                onPointerMove={handlePadPointerMove}
-                onPointerUp={handlePadPointerUp}
-                onPointerCancel={handlePadPointerUp}
-                className="relative h-28 w-full cursor-crosshair touch-none select-none overflow-hidden rounded-xl border border-white/15 shadow-inner"
-                style={{ backgroundColor: pureHueColor }}
-              >
-                {/* White horizontal fade */}
-                <div
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background:
-                      "linear-gradient(to right, #FFFFFF 0%, rgba(255,255,255,0) 100%)",
-                  }}
-                />
-                {/* Black vertical fade */}
-                <div
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background:
-                      "linear-gradient(to top, #000000 0%, rgba(0,0,0,0) 100%)",
-                  }}
-                />
-                {/* Draggable Shade Handle */}
-                <div
-                  className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.45),0_2px_6px_rgba(0,0,0,0.6)]"
-                  style={{
-                    left: `${hsv.s}%`,
-                    top: `${100 - hsv.v}%`,
-                    backgroundColor: accentColor,
-                  }}
-                />
-              </div>
-
-              {/* Continuous Sliding Rainbow Hue Bar */}
-              <div className="mt-3">
-                <div
-                  ref={hueBarRef}
-                  role="slider"
-                  aria-label="Slide to choose color hue"
-                  aria-valuemin={0}
-                  aria-valuemax={359}
-                  aria-valuenow={hsv.h}
-                  tabIndex={0}
-                  onPointerDown={handleHuePointerDown}
-                  onPointerMove={handleHuePointerMove}
-                  onPointerUp={handleHuePointerUp}
-                  onPointerCancel={handleHuePointerUp}
-                  className="relative h-4 w-full cursor-pointer touch-none select-none rounded-full border border-white/15 shadow-inner"
-                  style={{
-                    background:
-                      "linear-gradient(to right, #FF0000 0%, #FFFF00 17%, #00FF00 33%, #00FFFF 50%, #0000FF 67%, #FF00FF 83%, #FF0000 100%)",
-                  }}
-                >
-                  <div
-                    className="pointer-events-none absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.45),0_2px_6px_rgba(0,0,0,0.6)]"
-                    style={{
-                      left: `${(hsv.h / 359) * 100}%`,
-                      backgroundColor: pureHueColor,
-                    }}
-                  />
+                <div className="flex items-center gap-1.5">
+                  {isExpanded && (
+                    <button
+                      type="button"
+                      onClick={() => setIsExpanded(false)}
+                      title="Collapse color palette"
+                      className="inline-flex items-center gap-0.5 rounded-md border border-white/[0.08] bg-[#1C1628] px-1.5 py-0.5 text-[9px] text-[#9A91AA] transition hover:text-[#F4F0FF]"
+                    >
+                      <ChevronUp size={10} />
+                      <span>Collapse</span>
+                    </button>
+                  )}
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#0B0812]/60 px-2 py-0.5 font-mono text-[10px] text-[#F4F0FF]">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full border border-white/25"
+                      style={{ backgroundColor: accentColor }}
+                    />
+                    {accentColor}
+                  </span>
                 </div>
               </div>
+
+              {/* Morphing Bar -> 2D Rainbow & Shade Gradient Palette */}
+              <motion.div
+                ref={paletteRef}
+                role="slider"
+                aria-label="Color and shade gradient palette"
+                aria-valuetext={accentColor}
+                tabIndex={0}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+                onPointerLeave={handlePointerLeave}
+                animate={{
+                  height: isExpanded ? 128 : 18,
+                  borderRadius: isExpanded ? 12 : 9999,
+                }}
+                transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                className={`relative w-full touch-none select-none border border-white/15 shadow-inner ${
+                  isExpanded ? "cursor-crosshair" : "cursor-pointer"
+                }`}
+                style={{
+                  background:
+                    "linear-gradient(to right, #FF0000 0%, #FFFF00 17%, #00FF00 33%, #00FFFF 50%, #0000FF 67%, #FF00FF 83%, #FF0000 100%)",
+                }}
+              >
+                {/* Vertical Lightness / Shade Overlay (fades in smoothly as bar expands) */}
+                <div
+                  className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+                  style={{
+                    borderRadius: "inherit",
+                    opacity: isExpanded ? 1 : 0,
+                    background:
+                      "linear-gradient(to bottom, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0) 48%, rgba(0,0,0,0) 52%, rgba(0,0,0,0.88) 100%)",
+                  }}
+                />
+
+                {/* Active Position Thumb */}
+                <div
+                  className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.45),0_2px_6px_rgba(0,0,0,0.65)]"
+                  style={{
+                    left: `${(hsl.h / 359) * 100}%`,
+                    top: isExpanded ? `${thumbTopPercent}%` : "50%",
+                    backgroundColor: isExpanded ? accentColor : pureHueColor,
+                  }}
+                />
+              </motion.div>
 
               {/* Quick Tone Presets (Mist / Soft / Pure / Deep / Rich) */}
               <div className="mt-3 grid grid-cols-5 gap-1.5">
@@ -393,7 +405,7 @@ export function ThemeSwitcher() {
                       key={tone.label}
                       type="button"
                       onClick={() => {
-                        setHsv(tone.hsv)
+                        setHsl(tone.hsl)
                         setAccentColor(tone.hex)
                       }}
                       title={`${tone.label} (${tone.hex})`}
