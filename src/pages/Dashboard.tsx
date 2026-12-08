@@ -11,6 +11,7 @@ import {
 import { useNavigate } from "react-router-dom"
 
 import ExpensesCard from "@/components/dashboard/ExpensesCard"
+import { CalciteDatePicker } from "@/components/common/CalciteDatePicker"
 import { FocusTile } from "@/components/common/FocusTile"
 import HabitsCard from "@/components/dashboard/HabitsCard"
 import { MiniCalendar } from "@/components/dashboard/MiniCalendar"
@@ -43,6 +44,7 @@ function Dashboard() {
   const [expenseCategory, setExpenseCategory] = useState(
     () => state.expenseCategories[0] ?? "Food",
   )
+  const [expenseDate, setExpenseDate] = useState(() => todayKey())
   const [expenseNote, setExpenseNote] = useState("")
 
   const defaultFolder = state.taskFolders[0]
@@ -81,15 +83,24 @@ function Dashboard() {
         amount: amt,
         category: expenseCategory,
         note: expenseNote.trim(),
+        date: expenseDate,
       },
     })
+    const dateLabel =
+      expenseDate !== today
+        ? ` · ${formatDisplayDate(expenseDate, { month: "short", day: "numeric" })}`
+        : ""
     toast({
       title: `Logged ₹${amt.toLocaleString("en-IN")}`,
-      description: expenseCategory + (expenseNote.trim() ? ` · ${expenseNote.trim()}` : ""),
+      description:
+        expenseCategory +
+        (expenseNote.trim() ? ` · ${expenseNote.trim()}` : "") +
+        dateLabel,
       variant: "success",
     })
     setExpenseAmount("")
     setExpenseNote("")
+    setExpenseDate(today)
     setQuickPanel("none")
   }
 
@@ -246,7 +257,7 @@ function Dashboard() {
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             onSubmit={handleQuickExpense}
-            className="calcite-card mb-6 flex flex-col gap-3 rounded-2xl border-[#9B6CFF]/30 p-4 sm:flex-row sm:items-center"
+            className="calcite-card relative z-20 mb-6 flex flex-col gap-3 rounded-2xl border-[#9B6CFF]/30 p-4 sm:flex-row sm:flex-wrap sm:items-center"
           >
             <input
               autoFocus
@@ -254,7 +265,7 @@ function Dashboard() {
               value={expenseAmount}
               onChange={(e) => setExpenseAmount(e.target.value)}
               placeholder="Amount in ₹"
-              className="w-full rounded-xl border border-white/[0.08] bg-[#0B0812] px-3.5 py-2 text-sm text-[#F4F0FF] outline-none placeholder:text-[#5E566A] focus:border-[#9B6CFF] sm:w-36"
+              className="w-full rounded-xl border border-white/[0.08] bg-[#0B0812] px-3.5 py-2 text-sm text-[#F4F0FF] outline-none placeholder:text-[#5E566A] focus:border-[#9B6CFF] sm:w-32"
             />
             <select
               value={expenseCategory}
@@ -267,6 +278,14 @@ function Dashboard() {
                 </option>
               ))}
             </select>
+            <div className="w-full sm:w-40">
+              <CalciteDatePicker
+                compact
+                value={expenseDate}
+                onChange={setExpenseDate}
+                ariaLabel="Expense date"
+              />
+            </div>
             <input
               type="text"
               value={expenseNote}

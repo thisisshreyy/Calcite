@@ -16,11 +16,20 @@ import {
 import { Capacitor } from "@capacitor/core"
 import { useCalcite } from "./CalciteStore"
 
+export type AuthProviderKind = "google" | "password" | "demo"
+
 export type AuthUser = {
   id: string
   email: string
   name: string
   picture?: string
+  authProvider?: AuthProviderKind
+  hasPassword?: boolean
+}
+
+export type AuthResult = {
+  ok: boolean
+  error?: string
 }
 
 export type SyncStatus = "idle" | "syncing" | "synced" | "offline" | "error"
@@ -36,11 +45,21 @@ type AuthContextValue = {
   setGoogleClientId: (id: string) => void
   customApiUrl: string
   setCustomApiUrl: (url: string) => void
-  loginWithGoogle: (credential: string) => Promise<boolean>
-  loginWithDemo: (email?: string, name?: string) => Promise<boolean>
+  loginWithGoogle: (credential: string) => Promise<AuthResult>
+  loginWithDemo: (email?: string, name?: string) => Promise<AuthResult>
+  loginWithPassword: (email: string, password: string) => Promise<AuthResult>
+  registerWithPassword: (
+    email: string,
+    password: string,
+    name?: string,
+  ) => Promise<AuthResult>
+  setAccountPassword: (
+    newPassword: string,
+    currentPassword?: string,
+  ) => Promise<AuthResult>
   logout: (clearLocal?: boolean) => void
   syncNow: (forceUpload?: boolean) => Promise<void>
-  restoreFromCloud: () => Promise<boolean>
+  restoreFromCloud: (overrideToken?: string) => Promise<boolean>
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
@@ -181,6 +200,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     verifySession()
   }, [token])
 
+  // Load server auth configuration (e.g. GOOGLE_CLIENT_ID configured on backend)
+  useEffect(() => {
+    if (googleClientId) return
+
+    let cancelled = false
+    fetch(`${getApiBaseUrl()}/api/auth/config`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.googleClientId) {
+          setGoogleClientIdState(String(data.googleClientId))
+        }
+      })
+      .catch(() => {
+        // Offline or local backend unreachable
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [googleClientId, customApiUrl])
+
   // Core sync function to upload local state to cloud
   const pushToCloud = useCallback(
     async (authToken: string, customWorkspace?: UnifiedWorkspace) => {
@@ -221,128 +261,181 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   // Download cloud data and hydrate local state
-  const restoreFromCloud = useCallback(async (): Promise<boolean> => {
-    if (!token) return false
+  const restoreFromCloud = useCallback(
+    async (overrideToken?: string): Promise<boolean> => {
+      const activeToken = overrideToken || token
+      if (!activeToken) return false
 
-    try {
-      setSyncStatus("syncing")
-      const response = await fetch(`${getApiBaseUrl()}/api/sync`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch cloud workspace")
-      }
-
-      const result = await response.json()
-      if (result.data) {
-        const cloudWorkspace = result.data as UnifiedWorkspace
-        applyUnifiedWorkspace(cloudWorkspace)
-
-        if (cloudWorkspace.state) {
-          dispatch({ type: "state/hydrate", state: cloudWorkspace.state })
-        }
-
-        const now = result.updatedAt || new Date().toISOString()
-        setLastSyncedAt(now)
-        localStorage.setItem(LAST_SYNCED_KEY, now)
-        setSyncStatus("synced")
-        return true
-      }
-
-      setSyncStatus("synced")
-      return false
-    } catch (err) {
-      console.error("Error restoring from cloud:", err)
-      setSyncStatus("error")
-      setSyncError(err instanceof Error ? err.message : "Restore failed")
-      return false
-    }
-  }, [token, dispatch])
-
-  // Login handler with Google ID Token Credential
-  const loginWithGoogle = useCallback(
-    async (credential: string): Promise<boolean> => {
       try {
-        setIsLoading(true)
-        setSyncError(null)
-
-        const response = await fetch(`${getApiBaseUrl()}/api/auth/google`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ credential }),
+        setSyncStatus("syncing")
+        const response = await fetch(`${getApiBaseUrl()}/api/sync`, {
+          headers: { Authorization: `Bearer ${activeToken}` },
         })
 
         if (!response.ok) {
-          const errData = await response.json().catch(() => ({}))
-          throw new Error(errData.error || "Authentication failed")
+          throw new Error("Failed to fetch cloud workspace")
         }
 
-        const data = await response.json()
-        setToken(data.token)
-        setUser(data.user)
-        localStorage.setItem(AUTH_TOKEN_KEY, data.token)
-        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(data.user))
+        const result = await response.json()
+        if (result.data) {
+          const cloudWorkspace = result.data as UnifiedWorkspace
+          applyUnifiedWorkspace(cloudWorkspace)
 
-        if (data.hasCloudData) {
-          // Has existing cloud data: fetch and hydrate
-          await restoreFromCloud()
-        } else {
-          // New cloud user: immediately upload existing local workspace
-          await pushToCloud(data.token)
+          if (cloudWorkspace.state) {
+            dispatch({ type: "state/hydrate", state: cloudWorkspace.state })
+          }
+
+          const now = result.updatedAt || new Date().toISOString()
+          setLastSyncedAt(now)
+          localStorage.setItem(LAST_SYNCED_KEY, now)
+          setSyncStatus("synced")
+          return true
         }
 
-        setIsLoading(false)
-        return true
+        setSyncStatus("synced")
+        return false
       } catch (err) {
-        console.error("Login with Google error:", err)
-        setSyncError(err instanceof Error ? err.message : "Google sign-in failed")
-        setIsLoading(false)
+        console.error("Error restoring from cloud:", err)
+        setSyncStatus("error")
+        setSyncError(err instanceof Error ? err.message : "Restore failed")
         return false
       }
     },
-    [pushToCloud, restoreFromCloud]
+    [token, dispatch],
   )
 
-  // Demo login handler (for testing when Google Client ID is not yet created)
-  const loginWithDemo = useCallback(
-    async (email = "calcite.user@gmail.com", name = "Calcite User"): Promise<boolean> => {
+  // Shared auth completion flow (stores session + syncs workspace)
+  const completeAuthRequest = useCallback(
+    async (
+      endpoint: string,
+      payload: Record<string, unknown>,
+      fallbackError: string,
+    ): Promise<AuthResult> => {
       try {
         setIsLoading(true)
         setSyncError(null)
 
-        const response = await fetch(`${getApiBaseUrl()}/api/auth/google`, {
+        const response = await fetch(`${getApiBaseUrl()}${endpoint}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ demo: true, email, name }),
+          body: JSON.stringify(payload),
         })
 
+        const data = await response.json().catch(() => ({}))
         if (!response.ok) {
-          throw new Error("Demo login failed")
+          const message =
+            typeof data.error === "string" ? data.error : fallbackError
+          setSyncError(message)
+          setIsLoading(false)
+          return { ok: false, error: message }
         }
 
-        const data = await response.json()
         setToken(data.token)
         setUser(data.user)
         localStorage.setItem(AUTH_TOKEN_KEY, data.token)
         localStorage.setItem(AUTH_USER_KEY, JSON.stringify(data.user))
 
         if (data.hasCloudData) {
-          await restoreFromCloud()
+          await restoreFromCloud(data.token)
         } else {
           await pushToCloud(data.token)
         }
 
         setIsLoading(false)
-        return true
+        return { ok: true }
       } catch (err) {
-        console.error("Demo login error:", err)
-        setSyncError(err instanceof Error ? err.message : "Demo sign-in failed")
+        const message =
+          err instanceof Error && err.message !== "Failed to fetch"
+            ? err.message
+            : "Could not reach sync server. Make sure the backend is running."
+        setSyncError(message)
         setIsLoading(false)
-        return false
+        return { ok: false, error: message }
       }
     },
-    [pushToCloud, restoreFromCloud]
+    [pushToCloud, restoreFromCloud],
+  )
+
+  const loginWithGoogle = useCallback(
+    (credential: string) =>
+      completeAuthRequest(
+        "/api/auth/google",
+        { credential },
+        "Google sign-in failed",
+      ),
+    [completeAuthRequest],
+  )
+
+  const loginWithDemo = useCallback(
+    (email = "calcite.user@gmail.com", name = "Calcite User") =>
+      completeAuthRequest(
+        "/api/auth/google",
+        { demo: true, email, name },
+        "Quick sign-in failed",
+      ),
+    [completeAuthRequest],
+  )
+
+  const loginWithPassword = useCallback(
+    (email: string, password: string) =>
+      completeAuthRequest(
+        "/api/auth/login",
+        { email, password },
+        "Invalid email or password",
+      ),
+    [completeAuthRequest],
+  )
+
+  const registerWithPassword = useCallback(
+    (email: string, password: string, name?: string) =>
+      completeAuthRequest(
+        "/api/auth/register",
+        { email, password, name },
+        "Failed to create account",
+      ),
+    [completeAuthRequest],
+  )
+
+  const setAccountPassword = useCallback(
+    async (
+      newPassword: string,
+      currentPassword?: string,
+    ): Promise<AuthResult> => {
+      if (!token) {
+        return { ok: false, error: "You must be signed in first" }
+      }
+
+      try {
+        const response = await fetch(`${getApiBaseUrl()}/api/auth/password`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ newPassword, currentPassword }),
+        })
+
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) {
+          return {
+            ok: false,
+            error:
+              typeof data.error === "string"
+                ? data.error
+                : "Could not update password",
+          }
+        }
+
+        if (data.user) {
+          setUser(data.user)
+          localStorage.setItem(AUTH_USER_KEY, JSON.stringify(data.user))
+        }
+        return { ok: true }
+      } catch {
+        return { ok: false, error: "Could not reach server to update password" }
+      }
+    },
+    [token],
   )
 
   const logout = useCallback((clearLocal = false) => {
@@ -431,6 +524,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setCustomApiUrl,
         loginWithGoogle,
         loginWithDemo,
+        loginWithPassword,
+        registerWithPassword,
+        setAccountPassword,
         logout,
         syncNow,
         restoreFromCloud,

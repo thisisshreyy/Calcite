@@ -2,6 +2,8 @@ import { useMemo, useState } from "react"
 
 import { useCalcite } from "@/state/CalciteStore"
 import { useToast } from "@/state/ToastContext"
+import { formatDisplayDate, todayKey } from "@/lib/dates"
+import { CalciteDatePicker } from "@/components/common/CalciteDatePicker"
 import { FocusTile } from "@/components/common/FocusTile"
 import {
   ArrowDown,
@@ -24,6 +26,7 @@ function Expenses() {
   const [category, setCategory] = useState(() => categories[0] ?? "Other")
   const [amount, setAmount] = useState("")
   const [note, setNote] = useState("")
+  const [expenseDate, setExpenseDate] = useState(() => todayKey())
   const [showCategoryManager, setShowCategoryManager] = useState(false)
   const [showAmountManager, setShowAmountManager] = useState(false)
   const [newCategory, setNewCategory] = useState("")
@@ -61,15 +64,22 @@ function Expenses() {
         amount: numericAmount,
         category,
         note: note.trim(),
+        date: expenseDate,
       },
     })
+    const dateLabel =
+      expenseDate !== todayKey()
+        ? ` · ${formatDisplayDate(expenseDate, { month: "short", day: "numeric" })}`
+        : ""
     toast({
       title: `Recorded ₹${numericAmount.toLocaleString("en-IN")}`,
-      description: category + (note.trim() ? ` · ${note.trim()}` : ""),
+      description:
+        category + (note.trim() ? ` · ${note.trim()}` : "") + dateLabel,
       variant: "success",
     })
     setAmount("")
     setNote("")
+    setExpenseDate(todayKey())
   }
 
   const removeExpense = (id: string) => {
@@ -321,7 +331,7 @@ function Expenses() {
           </FocusTile>
         </section>
 
-        <FocusTile className="mt-6">
+        <FocusTile className="relative z-20 mt-6">
           <section className="calcite-card calcite-card-interactive rounded-2xl p-5 md:p-6">
           <div className="flex items-center gap-2">
             <CircleDollarSign size={20} className="text-[#9B6CFF]" />
@@ -372,7 +382,13 @@ function Expenses() {
             </div>
           </div>
 
-          <div className="mt-6 grid gap-3 md:grid-cols-[180px_1fr_auto]">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              addExpense()
+            }}
+            className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[150px_185px_1fr_auto]"
+          >
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#777080]">
                 ₹
@@ -383,25 +399,31 @@ function Expenses() {
                 type="number"
                 min="0"
                 placeholder="Amount"
-                className="w-full rounded-xl border border-[#2B213A] bg-[#0F0B16] py-3 pl-9 pr-4 text-[#F4F0FF] outline-none placeholder:text-[#5F586A] focus:border-[#9B6CFF]"
+                className="w-full rounded-xl border border-[#2B213A] bg-[#0F0B17] py-3 pl-9 pr-4 text-[#F4F0FF] outline-none placeholder:text-[#5F586A] focus:border-[#9B6CFF]"
               />
             </div>
+
+            <CalciteDatePicker
+              value={expenseDate}
+              onChange={setExpenseDate}
+              ariaLabel="Expense date"
+            />
 
             <input
               value={note}
               onChange={(event) => setNote(event.target.value)}
               placeholder="Optional note — e.g. college canteen"
-              className="rounded-xl border border-[#2B213A] bg-[#0F0B16] px-4 py-3 text-[#F4F0FF] outline-none placeholder:text-[#5F586A] focus:border-[#9B6CFF]"
+              className="rounded-xl border border-[#2B213A] bg-[#0F0B17] px-4 py-3 text-[#F4F0FF] outline-none placeholder:text-[#5F586A] focus:border-[#9B6CFF]"
             />
 
             <button
-              onClick={addExpense}
+              type="submit"
               className="flex items-center justify-center gap-2 rounded-xl bg-[#9B6CFF] px-5 py-3 font-medium text-white transition hover:brightness-110"
             >
               <Plus size={18} />
               Add
             </button>
-          </div>
+          </form>
         </section>
         </FocusTile>
 
@@ -424,7 +446,10 @@ function Expenses() {
               </div>
             ) : (
               <div>
-                {expenses.slice(0, 20).map((expense) => (
+                {[...expenses]
+                  .sort((a, b) => b.date.localeCompare(a.date))
+                  .slice(0, 20)
+                  .map((expense) => (
                   <div
                     key={expense.id}
                     className="flex items-center justify-between gap-4 border-b border-[#21192C] px-5 py-4 last:border-0"

@@ -29,12 +29,16 @@ function readJson<T>(filePath: string, fallback: T): T {
   }
 }
 
+export type AuthProvider = "google" | "password" | "demo"
+
 export type DbUser = {
   id: string
   googleId: string
   email: string
   name: string
   picture?: string
+  passwordHash?: string
+  authProvider?: AuthProvider
   createdAt: string
   updatedAt: string
 }
@@ -95,15 +99,24 @@ class Database {
     email: string
     name: string
     picture?: string
+    authProvider?: AuthProvider
   }): DbUser {
     const users = this.getAllUsers()
     const now = new Date().toISOString()
     const existing = this.getUserByGoogleId(input.googleId) || this.getUserByEmail(input.email)
+    const provider: AuthProvider =
+      input.authProvider ??
+      (input.googleId.startsWith("demo_") ? "demo" : "google")
 
     if (existing) {
       existing.name = input.name || existing.name
       existing.picture = input.picture || existing.picture
-      existing.googleId = input.googleId
+      if (!existing.googleId || existing.googleId.startsWith("demo_")) {
+        existing.googleId = input.googleId
+      }
+      if (provider === "google") {
+        existing.authProvider = "google"
+      }
       existing.updatedAt = now
       users[existing.id] = existing
       this.saveAllUsers(users)
@@ -114,9 +127,10 @@ class Database {
     const newUser: DbUser = {
       id,
       googleId: input.googleId,
-      email: input.email,
+      email: input.email.trim().toLowerCase(),
       name: input.name,
       picture: input.picture,
+      authProvider: provider,
       createdAt: now,
       updatedAt: now,
     }
@@ -124,6 +138,48 @@ class Database {
     users[id] = newUser
     this.saveAllUsers(users)
     return newUser
+  }
+
+  createPasswordUser(input: {
+    email: string
+    name: string
+    passwordHash: string
+    picture?: string
+  }): DbUser {
+    const users = this.getAllUsers()
+    const now = new Date().toISOString()
+    const email = input.email.trim().toLowerCase()
+    const id = `user_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
+    const newUser: DbUser = {
+      id,
+      googleId: `local_${email}`,
+      email,
+      name: input.name,
+      picture: input.picture,
+      passwordHash: input.passwordHash,
+      authProvider: "password",
+      createdAt: now,
+      updatedAt: now,
+    }
+
+    users[id] = newUser
+    this.saveAllUsers(users)
+    return newUser
+  }
+
+  setUserPassword(userId: string, passwordHash: string): DbUser | null {
+    const users = this.getAllUsers()
+    const existing = users[userId]
+    if (!existing) return null
+
+    existing.passwordHash = passwordHash
+    if (!existing.authProvider || existing.authProvider === "demo") {
+      existing.authProvider = "password"
+    }
+    existing.updatedAt = new Date().toISOString()
+    users[userId] = existing
+    this.saveAllUsers(users)
+    return existing
   }
 
   getUserWorkspace(userId: string): UserWorkspaceRecord | null {

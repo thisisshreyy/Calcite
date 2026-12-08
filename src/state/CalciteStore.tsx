@@ -79,7 +79,10 @@ export type CalciteAction =
   | { type: "quote/update"; id: string; input: QuoteInput }
   | { type: "quote/delete"; id: string }
   | { type: "quote/shuffle-dashboard" }
-  | { type: "expense/create"; input: Omit<Expense, "id" | "date"> }
+  | {
+      type: "expense/create"
+      input: Omit<Expense, "id" | "date"> & { date?: string }
+    }
   | { type: "expense/delete"; id: string }
   | { type: "expense-category/add"; value: string }
   | { type: "expense-category/delete"; value: string }
@@ -101,6 +104,26 @@ const cleanName = (value: string, fallback: string) => {
 }
 
 const cleanPoints = (value: number) => Math.max(1, Math.round(value || 1))
+
+const normalizeExpenseDate = (raw?: string): string => {
+  if (!raw || raw.trim().length === 0) {
+    return new Date().toISOString()
+  }
+
+  const trimmed = raw.trim()
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    if (trimmed === todayKey()) {
+      return new Date().toISOString()
+    }
+    const [year, month, day] = trimmed.split("-").map(Number)
+    return new Date(year, month - 1, day, 12, 0, 0).toISOString()
+  }
+
+  const parsed = new Date(trimmed)
+  return Number.isNaN(parsed.getTime())
+    ? new Date().toISOString()
+    : parsed.toISOString()
+}
 
 const slugify = (value: string) =>
   value
@@ -713,12 +736,14 @@ export function calciteReducer(
         amount,
         category: cleanName(action.input.category, "Other"),
         note: action.input.note.trim(),
-        date: new Date().toISOString(),
+        date: normalizeExpenseDate(action.input.date),
       }
 
       return {
         ...state,
-        expenses: [expense, ...state.expenses],
+        expenses: [expense, ...state.expenses].sort((a, b) =>
+          b.date.localeCompare(a.date),
+        ),
       }
     }
 
