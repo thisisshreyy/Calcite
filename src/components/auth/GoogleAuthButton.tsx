@@ -4,10 +4,8 @@ import {
   Check,
   CloudOff,
   CloudUpload,
-  ExternalLink,
   Eye,
   EyeOff,
-  HelpCircle,
   KeyRound,
   Loader2,
   Lock,
@@ -21,6 +19,7 @@ import {
 } from "lucide-react"
 
 import { useAuth } from "@/state/AuthContext"
+import { useTheme } from "@/state/ThemeContext"
 
 type GoogleAuthButtonProps = {
   compact?: boolean
@@ -28,7 +27,7 @@ type GoogleAuthButtonProps = {
   showDemoOption?: boolean
 }
 
-type AuthTab = "signin" | "register" | "quick"
+type AuthTab = "signin" | "register"
 
 function GoogleLogo({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -83,28 +82,24 @@ declare global {
 export function GoogleAuthButton({
   compact = false,
   iconOnly = false,
-  showDemoOption = true,
 }: GoogleAuthButtonProps) {
   const {
     user,
     isLoading,
     syncStatus,
     googleClientId,
-    setGoogleClientId,
     loginWithGoogle,
     loginWithPassword,
     registerWithPassword,
-    loginWithDemo,
     setAccountPassword,
     syncNow,
     logout,
   } = useAuth()
+  const { resolvedTheme } = useTheme()
 
   const [showLoginModal, setShowLoginModal] = useState(false)
   const [showAccountModal, setShowAccountModal] = useState(false)
   const [activeTab, setActiveTab] = useState<AuthTab>("signin")
-  const [showConfig, setShowConfig] = useState(false)
-  const [clientIdInput, setClientIdInput] = useState(googleClientId)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const [emailInput, setEmailInput] = useState("")
@@ -112,15 +107,22 @@ export function GoogleAuthButton({
   const [nameInput, setNameInput] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [errorMsg, setErrorMsg] = useState("")
-  const [copiedOrigin, setCopiedOrigin] = useState(false)
 
   const [showPasswordForm, setShowPasswordForm] = useState(false)
   const [currentPw, setCurrentPw] = useState("")
   const [newPw, setNewPw] = useState("")
   const [pwFeedback, setPwFeedback] = useState("")
   const [pwBusy, setPwBusy] = useState(false)
+  const [gsiStatus, setGsiStatus] = useState<"loading" | "ready" | "blocked">(
+    "loading",
+  )
 
   const googleBtnRef = useRef<HTMLDivElement>(null)
+  const loginWithGoogleRef = useRef(loginWithGoogle)
+
+  useEffect(() => {
+    loginWithGoogleRef.current = loginWithGoogle
+  }, [loginWithGoogle])
 
   // Preload Google Identity Services script on mount
   useEffect(() => {
@@ -148,11 +150,13 @@ export function GoogleAuthButton({
     return () => window.removeEventListener("keydown", handleKey)
   }, [showLoginModal, showAccountModal])
 
-  // Initialize official Google button whenever Client ID & modal are ready
+  // Render official Google button when modal is open
   useEffect(() => {
     if (!googleClientId || !showLoginModal) return
 
+    let attempts = 0
     const checkGsi = setInterval(() => {
+      attempts += 1
       if (window.google?.accounts?.id && googleBtnRef.current) {
         clearInterval(checkGsi)
         try {
@@ -162,7 +166,7 @@ export function GoogleAuthButton({
               if (!response.credential) return
               setIsSubmitting(true)
               setErrorMsg("")
-              const res = await loginWithGoogle(response.credential)
+              const res = await loginWithGoogleRef.current(response.credential)
               setIsSubmitting(false)
               if (res.ok) {
                 setShowLoginModal(false)
@@ -173,35 +177,31 @@ export function GoogleAuthButton({
             auto_select: false,
           })
 
+          const containerWidth =
+            googleBtnRef.current.parentElement?.clientWidth || 320
+          const btnWidth = Math.min(360, Math.max(220, containerWidth))
+
           googleBtnRef.current.innerHTML = ""
           window.google.accounts.id.renderButton(googleBtnRef.current, {
-            theme: "filled_black",
+            theme: resolvedTheme === "light" ? "outline" : "filled_black",
             size: "large",
             shape: "pill",
             text: "continue_with",
-            width: 340,
+            width: btnWidth,
           })
+          setGsiStatus("ready")
         } catch (err) {
           console.error("Google Identity Services initialization error:", err)
+          setGsiStatus("blocked")
         }
+      } else if (attempts >= 35) {
+        clearInterval(checkGsi)
+        setGsiStatus("blocked")
       }
     }, 150)
 
     return () => clearInterval(checkGsi)
-  }, [googleClientId, showLoginModal, loginWithGoogle])
-
-  const handleSaveClientId = () => {
-    const trimmed = clientIdInput.trim()
-    setGoogleClientId(trimmed)
-    setShowConfig(false)
-  }
-
-  const handleCopyOrigin = () => {
-    const origin = window.location.origin
-    navigator.clipboard?.writeText(origin)
-    setCopiedOrigin(true)
-    setTimeout(() => setCopiedOrigin(false), 2000)
-  }
+  }, [googleClientId, showLoginModal, resolvedTheme])
 
   const switchTab = (tab: AuthTab) => {
     setActiveTab(tab)
@@ -212,34 +212,31 @@ export function GoogleAuthButton({
     e.preventDefault()
     const email = emailInput.trim().toLowerCase()
     if (!email || !email.includes("@")) {
-      setErrorMsg("Please enter a valid Gmail or email address")
+      setErrorMsg("Please enter a valid email address")
+      return
+    }
+
+    if (!passwordInput) {
+      setErrorMsg("Please enter your password")
+      return
+    }
+
+    if (activeTab === "register" && passwordInput.length < 6) {
+      setErrorMsg("Password must be at least 6 characters long")
       return
     }
 
     setErrorMsg("")
     setIsSubmitting(true)
 
-    let result: { ok: boolean; error?: string }
-
-    if (activeTab === "signin") {
-      if (!passwordInput) {
-        setIsSubmitting(false)
-        setErrorMsg("Please enter your password")
-        return
-      }
-      result = await loginWithPassword(email, passwordInput)
-    } else if (activeTab === "register") {
-      if (passwordInput.length < 6) {
-        setIsSubmitting(false)
-        setErrorMsg("Password must be at least 6 characters long")
-        return
-      }
-      const name = nameInput.trim() || email.split("@")[0]
-      result = await registerWithPassword(email, passwordInput, name)
-    } else {
-      const name = nameInput.trim() || email.split("@")[0]
-      result = await loginWithDemo(email, name)
-    }
+    const result =
+      activeTab === "register"
+        ? await registerWithPassword(
+            email,
+            passwordInput,
+            nameInput.trim() || email.split("@")[0],
+          )
+        : await loginWithPassword(email, passwordInput)
 
     setIsSubmitting(false)
 
@@ -263,13 +260,13 @@ export function GoogleAuthButton({
     const res = await setAccountPassword(newPw, currentPw || undefined)
     setPwBusy(false)
     if (res.ok) {
-      setPwFeedback("Password saved cleanly!")
+      setPwFeedback("Password saved!")
       setCurrentPw("")
       setNewPw("")
       setTimeout(() => {
         setShowPasswordForm(false)
         setPwFeedback("")
-      }, 1400)
+      }, 1200)
     } else {
       setPwFeedback(res.error || "Could not update password")
     }
@@ -294,10 +291,10 @@ export function GoogleAuthButton({
   if (user) {
     const providerLabel =
       user.authProvider === "google"
-        ? "Google Verified"
-        : user.authProvider === "password" || user.hasPassword
-          ? "Password Protected"
-          : "Quick Sync"
+        ? "Google Account"
+        : user.hasPassword || user.authProvider === "password"
+          ? "Email & Password"
+          : "Cloud Account"
 
     const accountModal =
       showAccountModal && typeof document !== "undefined"
@@ -393,7 +390,9 @@ export function GoogleAuthButton({
                     <span className="inline-flex items-center gap-2">
                       <KeyRound size={14} className="text-[#9B6CFF]" />
                       <span>
-                        {user.hasPassword ? "Change account password" : "Add a password to this account"}
+                        {user.hasPassword
+                          ? "Change account password"
+                          : "Add password sign-in"}
                       </span>
                     </span>
                     <span className="text-[11px] text-[#777080]">
@@ -402,7 +401,10 @@ export function GoogleAuthButton({
                   </button>
 
                   {showPasswordForm && (
-                    <form onSubmit={handleSaveNewPassword} className="mt-3 space-y-2.5">
+                    <form
+                      onSubmit={handleSaveNewPassword}
+                      className="mt-3 space-y-2.5"
+                    >
                       {user.hasPassword && (
                         <input
                           type="password"
@@ -621,10 +623,10 @@ export function GoogleAuthButton({
                   </div>
                   <div>
                     <h3 className="font-semibold text-[#F4F0FF]">
-                      Sign In to Calcite
+                      Sign in to Calcite
                     </h3>
                     <p className="text-xs text-[#9A91AA]">
-                      Cloud sync across desktop & Android
+                      Cloud sync across all your devices
                     </p>
                   </div>
                 </div>
@@ -637,108 +639,42 @@ export function GoogleAuthButton({
                 </button>
               </div>
 
-              {/* SECTION 1: Google / Gmail OAuth */}
-              <div className="mt-5 space-y-3">
-                {googleClientId ? (
-                  <div>
-                    <p className="mb-2.5 text-center text-xs text-[#9A91AA]">
-                      Sign in cleanly with your verified Gmail account:
+              {/* Google Sign-In */}
+              <div className="mt-5">
+                <div className="relative flex min-h-[44px] flex-col items-center justify-center">
+                  <div
+                    ref={googleBtnRef}
+                    className="flex min-h-[44px] w-full justify-center"
+                  />
+                  {gsiStatus === "loading" && (
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-xs text-[#777080]">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#9B6CFF]" />
+                      <span>Loading Google Sign-In…</span>
+                    </div>
+                  )}
+                  {gsiStatus === "blocked" && (
+                    <p className="mt-2 text-center text-[11px] text-[#9A91AA]">
+                      Google Sign-In couldn&apos;t load here — check ad blocker or sign in with Email below.
                     </p>
-                    <div
-                      ref={googleBtnRef}
-                      className="flex min-h-[44px] justify-center"
-                    />
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setClientIdInput(googleClientId)
-                      setShowConfig((prev) => !prev)
-                    }}
-                    className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#3A2D4F] bg-[#1B1327] py-3 text-sm font-medium text-[#F4F0FF] transition hover:border-[#9B6CFF] hover:bg-[#231834]"
-                  >
-                    <GoogleLogo className="h-5 w-5" />
-                    <span>Continue with Google (Gmail)</span>
-                  </button>
-                )}
-
-                {showConfig && (
-                  <div className="rounded-xl border border-[#3B2956] bg-[#0F0B17] p-4 text-xs text-[#9A91AA]">
-                    <div className="mb-1.5 flex items-center gap-2 font-medium text-[#F4F0FF]">
-                      <KeyRound size={15} className="text-[#9B6CFF]" />
-                      <span>Enable 1-Tap Google Sign-In</span>
-                    </div>
-                    <p className="text-[11px] leading-relaxed text-[#777080]">
-                      Create a free Web Application OAuth Client ID in Google
-                      Cloud Console and add this origin under{" "}
-                      <span className="text-[#DCD5E7]">
-                        Authorized JavaScript origins
-                      </span>
-                      :
-                    </p>
-
-                    <div className="mt-3 space-y-2 text-[11px]">
-                      <div className="flex items-center justify-between rounded-lg border border-[#211A2B] bg-[#14101D] p-2">
-                        <span className="text-[#777080]">Origin:</span>
-                        <button
-                          type="button"
-                          onClick={handleCopyOrigin}
-                          className="flex items-center gap-1.5 font-mono text-[#C7A6FF] hover:underline"
-                        >
-                          <span>{window.location.origin}</span>
-                          <span className="text-[10px] text-emerald-400">
-                            {copiedOrigin ? "✓ Copied" : "Copy"}
-                          </span>
-                        </button>
-                      </div>
-
-                      <a
-                        href="https://console.cloud.google.com/apis/credentials"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[#9B6CFF] hover:underline"
-                      >
-                        <span>Open Google Cloud Credentials</span>
-                        <ExternalLink size={11} />
-                      </a>
-                    </div>
-
-                    <div className="mt-3 flex gap-2">
-                      <input
-                        type="text"
-                        value={clientIdInput}
-                        onChange={(e) => setClientIdInput(e.target.value)}
-                        placeholder="Paste Client ID (...apps.googleusercontent.com)"
-                        className="min-w-0 flex-1 rounded-lg border border-[#2B213A] bg-[#14101D] px-2.5 py-2 text-xs text-[#F4F0FF] outline-none focus:border-[#9B6CFF]"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleSaveClientId}
-                        className="rounded-lg bg-[#9B6CFF] px-3.5 py-2 text-xs font-semibold text-[#0B0812] hover:bg-[#8B56FF]"
-                      >
-                        Save
-                      </button>
-                    </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
 
-              {/* DIVIDER */}
+              {/* Divider */}
               <div className="my-5 flex items-center gap-3">
                 <div className="h-px flex-1 bg-white/[0.08]" />
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6F687A]">
-                  Or Use Email Account
+                  Or Continue With Email
                 </span>
                 <div className="h-px flex-1 bg-white/[0.08]" />
               </div>
 
-              {/* Method Tabs */}
-              <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl border border-white/[0.08] bg-[#0F0B17] p-1 text-xs">
+              {/* Tabs */}
+              <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl border border-white/[0.08] bg-[#0F0B17] p-1 text-xs">
                 <button
                   type="button"
                   onClick={() => switchTab("signin")}
-                  className={`rounded-lg py-1.5 font-medium transition ${
+                  className={`rounded-lg py-2 font-medium transition ${
                     activeTab === "signin"
                       ? "bg-[#9B6CFF] text-[#0B0812]"
                       : "text-[#9A91AA] hover:text-[#F4F0FF]"
@@ -749,7 +685,7 @@ export function GoogleAuthButton({
                 <button
                   type="button"
                   onClick={() => switchTab("register")}
-                  className={`rounded-lg py-1.5 font-medium transition ${
+                  className={`rounded-lg py-2 font-medium transition ${
                     activeTab === "register"
                       ? "bg-[#9B6CFF] text-[#0B0812]"
                       : "text-[#9A91AA] hover:text-[#F4F0FF]"
@@ -757,27 +693,14 @@ export function GoogleAuthButton({
                 >
                   Create Account
                 </button>
-                <button
-                  type="button"
-                  onClick={() => switchTab("quick")}
-                  className={`rounded-lg py-1.5 font-medium transition ${
-                    activeTab === "quick"
-                      ? "bg-[#9B6CFF] text-[#0B0812]"
-                      : "text-[#9A91AA] hover:text-[#F4F0FF]"
-                  }`}
-                >
-                  Quick Sync
-                </button>
               </div>
 
-              {/* Account Form */}
+              {/* Form */}
               <form onSubmit={handleFormSubmit} className="space-y-3">
-                {(activeTab === "register" || activeTab === "quick") && (
+                {activeTab === "register" && (
                   <div>
                     <label className="mb-1 block text-xs font-medium text-[#9A91AA]">
-                      {activeTab === "register"
-                        ? "Your Name"
-                        : "Your Name (Optional)"}
+                      Full Name
                     </label>
                     <input
                       type="text"
@@ -791,7 +714,7 @@ export function GoogleAuthButton({
 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[#9A91AA]">
-                    Gmail / Email Address
+                    Email Address
                   </label>
                   <div className="relative flex items-center">
                     <Mail size={15} className="absolute left-3 text-[#5E566A]" />
@@ -806,48 +729,37 @@ export function GoogleAuthButton({
                   </div>
                 </div>
 
-                {activeTab !== "quick" && (
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-[#9A91AA]">
-                      Password
-                    </label>
-                    <div className="relative flex items-center">
-                      <Lock size={15} className="absolute left-3 text-[#5E566A]" />
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        required
-                        minLength={6}
-                        value={passwordInput}
-                        onChange={(e) => setPasswordInput(e.target.value)}
-                        placeholder={
-                          activeTab === "register"
-                            ? "Create password (min 6 chars)"
-                            : "Enter your password"
-                        }
-                        className="w-full rounded-xl border border-[#2B213A] bg-[#0F0B17] py-2.5 pr-10 pl-9 text-xs text-[#F4F0FF] outline-none placeholder:text-[#5E566A] focus:border-[#9B6CFF]"
-                      />
-                      <button
-                        type="button"
-                        aria-label={
-                          showPassword ? "Hide password" : "Show password"
-                        }
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        className="absolute right-3 text-[#6F687A] hover:text-[#F4F0FF]"
-                      >
-                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                      </button>
-                    </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#9A91AA]">
+                    Password
+                  </label>
+                  <div className="relative flex items-center">
+                    <Lock size={15} className="absolute left-3 text-[#5E566A]" />
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      required
+                      minLength={6}
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      placeholder={
+                        activeTab === "register"
+                          ? "Create password (min 6 chars)"
+                          : "Enter your password"
+                      }
+                      className="w-full rounded-xl border border-[#2B213A] bg-[#0F0B17] py-2.5 pr-10 pl-9 text-xs text-[#F4F0FF] outline-none placeholder:text-[#5E566A] focus:border-[#9B6CFF]"
+                    />
+                    <button
+                      type="button"
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-3 text-[#6F687A] hover:text-[#F4F0FF]"
+                    >
+                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
                   </div>
-                )}
-
-                {activeTab === "quick" && (
-                  <p className="text-[11px] leading-relaxed text-[#777080]">
-                    Quick Sync connects an email-only workspace without a
-                    password. Switch to{" "}
-                    <span className="text-[#C7A6FF]">Create Account</span> for
-                    password security.
-                  </p>
-                )}
+                </div>
 
                 {errorMsg && (
                   <p className="rounded-lg bg-[#2A1520] p-2.5 text-xs text-[#FF7AB8]">
@@ -868,49 +780,10 @@ export function GoogleAuthButton({
                     <LogIn size={15} />
                   )}
                   <span>
-                    {activeTab === "register"
-                      ? "Create Account & Sync"
-                      : activeTab === "signin"
-                        ? "Sign In & Sync"
-                        : "Quick Sync Now"}
+                    {activeTab === "register" ? "Create Account" : "Sign In"}
                   </span>
                 </button>
               </form>
-
-              {/* Quick Demo Option */}
-              {showDemoOption && activeTab === "quick" && (
-                <div className="mt-3 text-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmailInput("calcite.user@gmail.com")
-                      setNameInput("Calcite User")
-                    }}
-                    className="text-[11px] text-[#777080] hover:text-[#C7A6FF]"
-                  >
-                    Fill demo account (calcite.user@gmail.com)
-                  </button>
-                </div>
-              )}
-
-              {/* Footer Google Client ID Toggle */}
-              <div className="mt-4 border-t border-white/[0.08] pt-3 text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setClientIdInput(googleClientId)
-                    setShowConfig((prev) => !prev)
-                  }}
-                  className="inline-flex items-center gap-1 text-[11px] text-[#6F687A] hover:text-[#9A91AA]"
-                >
-                  <HelpCircle size={11} />
-                  <span>
-                    {googleClientId
-                      ? "Update Google OAuth Client ID"
-                      : "Configure Google OAuth Client ID"}
-                  </span>
-                </button>
-              </div>
             </div>
           </div>,
           document.body,
@@ -922,11 +795,11 @@ export function GoogleAuthButton({
       <button
         type="button"
         onClick={() => {
-          setClientIdInput(googleClientId)
           setErrorMsg("")
+          setGsiStatus("loading")
           setShowLoginModal(true)
         }}
-        title="Sign in & sync"
+        title="Sign in"
         aria-label="Sign in"
         className={`flex items-center justify-center gap-2.5 rounded-xl transition ${
           iconOnly
@@ -937,7 +810,7 @@ export function GoogleAuthButton({
         }`}
       >
         <GoogleLogo className="h-4 w-4 shrink-0" />
-        {!iconOnly && <span>Sign in to Calcite</span>}
+        {!iconOnly && <span>Sign in</span>}
       </button>
 
       {loginModal}

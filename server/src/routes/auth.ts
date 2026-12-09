@@ -8,7 +8,10 @@ import {
 } from "../middleware/auth.js"
 
 const router = Router()
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ""
+const DEFAULT_GOOGLE_CLIENT_ID =
+  "484659110076-3lm1h4b4tdv55928460u0e71q4djhtft.apps.googleusercontent.com"
+const GOOGLE_CLIENT_ID =
+  process.env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type GoogleTokenInfo = {

@@ -14,7 +14,9 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
 const app = express()
-const PORT = parseInt(process.env.PORT || "3000", 10)
+const portFlagIndex = process.argv.indexOf("--port")
+const cliPort = portFlagIndex >= 0 ? process.argv[portFlagIndex + 1] : undefined
+const PORT = parseInt(cliPort || process.env.PORT || "3000", 10)
 
 app.use(cors())
 app.use(express.json({ limit: "50mb" }))

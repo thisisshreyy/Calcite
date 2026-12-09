@@ -71,6 +71,8 @@ const CUSTOM_API_URL_KEY = "calcite_custom_api_url"
 const LAST_SYNCED_KEY = "calcite_last_synced_at"
 
 export const DEFAULT_PRODUCTION_API_URL = "https://calcite.onrender.com"
+export const DEFAULT_GOOGLE_CLIENT_ID =
+  "484659110076-3lm1h4b4tdv55928460u0e71q4djhtft.apps.googleusercontent.com"
 
 // Configurable API URL for standalone/static deployment
 export const getApiBaseUrl = (): string => {
@@ -122,10 +124,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   })
   const [googleClientId, setGoogleClientIdState] = useState<string>(() => {
+    const saved = localStorage.getItem(GOOGLE_CLIENT_ID_KEY)?.trim()
     return (
-      localStorage.getItem(GOOGLE_CLIENT_ID_KEY) ||
+      (saved && saved.includes(".apps.googleusercontent.com") ? saved : "") ||
       import.meta.env.VITE_GOOGLE_CLIENT_ID ||
-      ""
+      DEFAULT_GOOGLE_CLIENT_ID
     )
   })
   const [customApiUrl, setCustomApiUrlState] = useState<string>(() => {
@@ -312,7 +315,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       fallbackError: string,
     ): Promise<AuthResult> => {
       try {
-        setIsLoading(true)
         setSyncError(null)
 
         const response = await fetch(`${getApiBaseUrl()}${endpoint}`, {
@@ -326,7 +328,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const message =
             typeof data.error === "string" ? data.error : fallbackError
           setSyncError(message)
-          setIsLoading(false)
           return { ok: false, error: message }
         }
 
@@ -341,7 +342,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await pushToCloud(data.token)
         }
 
-        setIsLoading(false)
         return { ok: true }
       } catch (err) {
         const message =
@@ -349,7 +349,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ? err.message
             : "Could not reach sync server. Make sure the backend is running."
         setSyncError(message)
-        setIsLoading(false)
         return { ok: false, error: message }
       }
     },
